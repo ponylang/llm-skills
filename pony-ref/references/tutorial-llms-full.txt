@@ -262,7 +262,9 @@ Really, that’s it. The program begins by creating a `Main` actor, and in the c
 
 # Overview
 
-Pony’s type system is what makes it special. There’s plenty to love about it otherwise but, in the end, it’s the type system that contains much of what makes Pony novel. In this chapter, we are going to explore the basics of the type system. If you worked with a statically typed language before, there shouldn’t be anything surprising to you. By the time you’ve finished this chapter, you should have a handle on basics of the Pony type system.
+In Hello World, you called `env.out.print("Hello, world!")`. Why can you access `out` on `env`? The constructor declared `env` to be an `Env`, and that type defines the field. When you define a type of your own, you decide what other code can do with it.
+
+In this chapter you’ll write a class that keeps track of a wombat’s hunger and an actor that can receive a message asking it to eat. You’ll also see how to describe alternatives. If a variable `x` might hold a string or have no string at all, you can give it the union type `(String | None)` and use `None` for the missing string.
 
 # The Pony Type System at a Glance
 
@@ -460,7 +462,7 @@ It returns the *old* value of `_hunger_level`.
 
 **Wait, seriously? The *old* value?** Yes. In Pony, assignment is an expression rather than a statement. That means it has a result. This is true of a lot of languages, but they tend to return the *new* value. In other words, given `a = b`, in most languages, the value of that is the value of `b`. But in Pony, the value of that is the *old* value of `a`.
 
-**…why?** It’s called a “destructive read”, and it lets you do awesome things with a capabilities-secure type system. We’ll talk about that later. For now, we’ll just mention that you can also use it to implement a *swap* operation. In most languages, to swap the values of `a` and `b` you need to do something like:
+**Why would I want the old value?** Suppose you want to take the value out of a field. You can assign its replacement and get the old value back in the same expression, so the field always has a value. We’ll use this later in [Destructive read](https://tutorial.ponylang.io/reference-capabilities/consume-and-destructive-read.html#destructive-read). You can also use it to swap two variables. In most languages, to swap the values of `a` and `b` you need to do something like:
 
 ```
 var temp = a
@@ -473,6 +475,8 @@ In Pony, you can just do:
 ```
 a = b = a
 ```
+
+The assignment on the right, `b = a`, runs first. If `a` starts at 1 and `b` at 2, it stores 1 in `b` and returns the old value of `b`, which is 2. The outer assignment stores that 2 in `a`.
 
 ### Finalisers
 
@@ -628,7 +632,33 @@ This looks just like a synchronous function call but we’re actually **passing 
 
 If you are familiar with actor-based languages like Erlang, you are familiar with the concept of “message passing”. It’s how actors communicate with one another. Behaviours are the Pony equivalent. When you call a behavior on an actor, you are sending it a message.
 
-If you aren’t familiar with message passing, don’t worry about it. We’ve got you covered. All will be explained below.
+What if you want the aardvark to tell you its name? You can give it a reference to the actor that should receive the reply.
+
+```
+actor Main
+  let _out: OutStream
+
+  new create(env: Env) =>
+    _out = env.out
+    let aardvark = Aardvark("Arnie")
+    aardvark.tell_name(this)
+
+  be receive_name(name: String) =>
+    _out.print(name)
+
+actor Aardvark
+  let name: String
+
+  new create(name': String) =>
+    name = name'
+
+  be tell_name(caller: Main) =>
+    caller.receive_name(name)
+```
+
+In `Main.create`, `this` refers to the current actor, the instance of `Main`. Calling `aardvark.tell_name(this)` sends that reference to the aardvark. The call returns immediately. When the aardvark runs `tell_name`, it uses the reference in `caller` to send a message back to `Main`.
+
+The name travels back as the argument to `receive_name`. When `Main` runs that behaviour, it prints `Arnie` using the output stream it saved in its constructor.
 
 ## Concurrent
 
@@ -1016,39 +1046,44 @@ end
 
 ## Complex types
 
-If a type is complicated, it can be nice to give it a mnemonic name. For example, if we want to say that a type must implement more than one interface, we could say:
+Suppose you want to call both `fly()` and `swim()` on the same object. You can give that combination of interfaces a name:
 
 ```
-interface HasName
-  fun name(): String
+interface Flyer
+  fun fly(): String
 
-interface HasAge
-  fun age(): U32
+interface Swimmer
+  fun swim(): String
 
-interface HasFeelings
-  fun feeling(): String
+type FlyingSwimmer is (Flyer & Swimmer)
 
-type Person is (HasName & HasAge & HasFeelings)
+class Duck
+  fun fly(): String => "Flap!"
+  fun swim(): String => "Splash!"
 ```
 
-This use of complex types applies to traits, not just interfaces:
+The `&` means **and**. A `FlyingSwimmer` must satisfy both `Flyer` and `Swimmer`. This is called an **intersection** type. Our `Duck` satisfies both interfaces because it implements both methods.
+
+You can also use an intersection of traits. Here `Duck` declares that it provides `FlyingSwimmer` and inherits the two methods from the traits:
 
 ```
-trait HasName
-  fun name(): String => "Bob"
+trait Flyer
+  fun fly(): String => "Flap!"
 
-trait HasAge
-  fun age(): U32 => 42
+trait Swimmer
+  fun swim(): String => "Splash!"
 
-trait HasFeelings
-  fun feeling(): String => "Great!"
+type FlyingSwimmer is (Flyer & Swimmer)
 
-type Person is (HasName & HasAge & HasFeelings)
+class Duck is FlyingSwimmer
 ```
 
-There’s another new concept here: the type has a `&` in it. This is similar to the `|` of a **union** type: it means this is an **intersection** type. That is, it’s something that must be *all* of `HasName`, `HasAge` *and* `HasFeelings`.
+With either definition, you can use the alias wherever you need both methods:
 
-But the use of `type` here is exactly the same as the enumeration example above, it’s just providing a name for a type that is otherwise a bit tedious to type out over and over.
+```
+let duck: FlyingSwimmer = Duck
+env.out.print(duck.fly() + " " + duck.swim())
+```
 
 Another example, this time from the standard library, is `SetIs`. Here’s the actual definition:
 
@@ -1174,7 +1209,9 @@ Those are all type aliases used by the standard library.
 
 # Overview
 
-This chapter covers the various expressions that make up Pony. From variables to control structures and more.
+Suppose you want to print a different greeting depending on the time of day. In Pony, the greeting itself can come from an `if` expression. One branch gives you `"Good morning!"`, the other gives you `"Good evening!"`, and you can pass the result straight to `print`.
+
+You’ll start with expressions for simple values, give those values names with variables, and combine them with operators. When you have several patterns to check, you’ll see how to use a `match` expression. Each case can give you a different result to use in the rest of your calculation.
 
 # Literals
 
@@ -1768,9 +1805,7 @@ Arithmetic is about the stuff you learn to do with numbers in primary school: Ad
 
 As introduced in [Primitives](https://tutorial.ponylang.io/types/primitives.html#built-in-primitive-types) numeric types in Pony are represented as a special kind of primitive that maps to machine words. Both integer types and floating point types support a rich set of arithmetic and bit-level operations. These are expressed as [Infix Operators](https://tutorial.ponylang.io/expressions/ops.html#infix-operators) that are implemented as plain functions on the numeric primitive types.
 
-Pony focuses on two goals, performance and safety. From time to time, these two goals collide. This is true especially for arithmetic on integers and floating point numbers. Safe code should check for overflow, division by zero and other error conditions on each operation where it can happen. Pony tries to enforce as many safety invariants at compile time as it possibly can, but checks on arithmetic operations can only happen at runtime. Code focused on performance should execute integer arithmetic as fast and with as few CPU cycles as possible. Checking for overflow is expensive, doing plain dangerous arithmetic that is possibly subject to overflow is cheap.
-
-Pony provides different ways of doing arithmetic to give programmers the freedom to chose which operation suits best for them, the safe but slower operation or the fast one, because performance is crucial for the use case.
+What should happen when you add one to the largest number an integer type can hold? Pony gives you a choice of operators depending on whether you want the result to wrap around, want to detect overflow, or already know the result will fit.
 
 ## Numeric Fundamentals
 
@@ -1820,13 +1855,13 @@ I8(127) + 1 == -128
 I8(-128) - 1 == 127
 ```
 
-This wrap-around behaviour is a consequence of how fixed-width binary arithmetic works — the result is computed and then only the low N bits are kept. Different languages handle this differently: some leave it undefined, some throw an exception, and Pony wraps around by default. The next section covers Pony’s specific approach in detail.
+A `U8` has eight bits. Adding one to 255 gives 256, which takes nine bits to write in binary. With ordinary addition, Pony keeps the low eight bits, which are all zero. For an N-bit integer, keeping the low N bits is arithmetic modulo 2N.
 
 ## Integers
 
 ### Pony’s default Integer Arithmetic
 
-Doing arithmetic on integer types in Pony with the well known operators like `+`, `-`, `*`, `/` etc. tries to balance the needs for performance and correctness. All default arithmetic operations do not expose any undefined behaviour or error conditions. That means it handles both the cases for overflow/underflow and division by zero. Overflow and underflow are handled with wrap-around semantics, using two’s complement representation for signed integers. In that respect we get behaviour like:
+Integer addition, subtraction, multiplication and negation wrap around when the result falls outside the type’s range. For signed integers, the same bits are interpreted using two’s complement.
 
 ```
 // unsigned wrap-around on overflow
@@ -1838,43 +1873,43 @@ I32.min_value() - 1 == I32.max_value()
 
 Division by zero is a special case, which affects the division `/` and remainder `%` operators. In Mathematics, division by zero is undefined. In order to avoid either defining division as partial, throwing an error on division by zero or introducing undefined behaviour for that case, the *normal* division is defined to be `0` when the divisor is `0`. This might lead to silent errors, when used without care. Choose [Partial and checked Arithmetic](https://tutorial.ponylang.io/expressions/arithmetic.html#partial-and-checked-arithmetic) to detect division by zero.
 
-In contrast to [Unsafe Arithmetic](https://tutorial.ponylang.io/expressions/arithmetic.html#unsafe-integer-arithmetic) default arithmetic comes with a small runtime overhead because unlike the unsafe variants, it does detect and handle overflow and division by zero.
+Wrapping gives you a defined result without checking whether overflow occurred.
 
 ______________________________________________________________________
 
-| Operator | Method  | Description                                   |
-| -------- | ------- | --------------------------------------------- |
-| `+`      | `add()` | wrap around on over-/underflow                |
-| `-`      | `sub()` | wrap around on over-/underflow                |
-| `*`      | `mul()` | wrap around on over-/underflow                |
-| `/`      | `div()` | `x / 0 = 0`                                   |
-| `%`      | `rem()` | `x % 0 = 0`                                   |
-| `%%`     | `mod()` | `x %% 0 = 0`                                  |
-| `-`      | `neg()` | wrap around on over-/underflow                |
-| `>>`     | `shr()` | filled with zeros, so `x >> 1 == x/2` is true |
-| `<<`     | `shl()` | filled with zeros, so `x << 1 == x*2` is true |
+| Operator | Method  | Description                                                              |
+| -------- | ------- | ------------------------------------------------------------------------ |
+| `+`      | `add()` | wrap around on over-/underflow                                           |
+| `-`      | `sub()` | wrap around on over-/underflow                                           |
+| `*`      | `mul()` | wrap around on over-/underflow                                           |
+| `/`      | `div()` | `x / 0 = 0`                                                              |
+| `%`      | `rem()` | `x % 0 = 0`                                                              |
+| `%%`     | `mod()` | `x %% 0 = 0`                                                             |
+| `-`      | `neg()` | wrap around on over-/underflow                                           |
+| `>>`     | `shr()` | fills with the sign bit for signed integers, zeros for unsigned integers |
+| `<<`     | `shl()` | fills the low bits with zeros                                            |
 
 ______________________________________________________________________
 
 ### Unsafe Integer Arithmetic
 
-Unsafe integer arithmetic comes close to what you can expect from integer arithmetic in C. No checks, *raw speed*, possibilities of overflow, underflow or division by zero. Like in C, overflow, underflow and division by zero scenarios are undefined. Don’t rely on the results in these cases. It could be anything and is highly platform specific. Division by zero might even crash your program with a `SIGFPE`. Our suggestion is to use these operators only if you can make sure you can exclude these cases.
+Unsafe addition assumes the result fits in the integer type. For example, `U8(255) +~ 1` overflows, so its behaviour is undefined. The compiler can optimise on the assumption that overflow never occurs. Use ordinary `+` if you need the result to wrap around.
 
-Here is a list with all unsafe operations defined on Integers:
+The table lists unsafe integer operators. For both shifts, the shift count must be less than the integer width.
 
 ______________________________________________________________________
 
-| Operator | Method         | Undefined in case of                                            |
-| -------- | -------------- | --------------------------------------------------------------- |
-| `+~`     | `add_unsafe()` | Overflow E.g. `I32.max_value() +~ I32(1)`                       |
-| `-~`     | `sub_unsafe()` | Overflow                                                        |
-| `*~`     | `mul_unsafe()` | Overflow.                                                       |
-| `/~`     | `div_unsafe()` | Division by zero and overflow. E.g. `I32.min_value() / I32(-1)` |
-| `%~`     | `rem_unsafe()` | Division by zero and overflow.                                  |
-| `%%~`    | `mod_unsafe()` | Division by zero and overflow.                                  |
-| `-~`     | `neg_unsafe()` | Overflow. E.g. `-~I32.max_value()`                              |
-| `>>~`    | `shr_unsafe()` | If non-zero bits are shifted out. E.g. `I32(1) >>~ U32(2)`      |
-| `<<~`    | `shl_unsafe()` | If bits differing from the final sign bit are shifted out.      |
+| Operator | Method         | Undefined in case of                                                                                    |
+| -------- | -------------- | ------------------------------------------------------------------------------------------------------- |
+| `+~`     | `add_unsafe()` | Overflow E.g. `I32.max_value() +~ I32(1)`                                                               |
+| `-~`     | `sub_unsafe()` | Overflow                                                                                                |
+| `*~`     | `mul_unsafe()` | Overflow.                                                                                               |
+| `/~`     | `div_unsafe()` | Division by zero and overflow. E.g. `I32.min_value() /~ I32(-1)`                                        |
+| `%~`     | `rem_unsafe()` | Division by zero and overflow.                                                                          |
+| `%%~`    | `mod_unsafe()` | Division by zero and overflow.                                                                          |
+| `-~`     | `neg_unsafe()` | Overflow. E.g. `-~I32.min_value()`                                                                      |
+| `>>~`    | `shr_unsafe()` | If non-zero bits are shifted out. E.g. `I32(1) >>~ U32(2)`                                              |
+| `<<~`    | `shl_unsafe()` | Signed: bits differing from the final sign bit are shifted out. Unsigned: nonzero bits are shifted out. |
 
 ______________________________________________________________________
 
@@ -1887,17 +1922,17 @@ Converting between integer types in Pony needs to happen explicitly. Each numeri
 I32(12).f32()
 ```
 
-For each conversion operation there exists an unsafe counterpart, that is much faster when converting from and to floating point numbers. All these unsafe conversion between numeric types are undefined if the target type is smaller than the source type, e.g. if we convert from `I64` to `F32`.
+Each conversion has an unsafe counterpart. For example, `u8_unsafe()` converts an integer to a `U8` provided its value fits in the range 0 to 255. An `I64` takes up more space than a `U8`, but `I64(1).u8_unsafe()` still returns `1`. If you call the same method on `I64(256)` or `I64(-1)`, the result is undefined. You can find the conditions for each unsafe conversion in the [standard library reference](https://stdlib.ponylang.io/builtin-Real/#u8_unsafe).
 
 ```
-// converting an I32 to a 32 bit floating point, the unsafe way
-I32(12).f32_unsafe()
-
-// an example for an undefined unsafe conversion
-I64.max_value().f32_unsafe()
-
-// an example for an undefined unsafe conversion, that is actually safe
 I64(1).u8_unsafe()
+I64(255).u8_unsafe()
+```
+
+What if you convert an integer to a floating-point type? In this example the integer 12 is exactly representable as an `F32`, so the result is `12.0`.
+
+```
+I32(12).f32_unsafe()
 ```
 
 Here is a full list of all available conversions for numeric types:
@@ -1927,7 +1962,7 @@ ______________________________________________________________________
 
 ### Partial and Checked Arithmetic
 
-If overflow or division by zero are cases that need to be avoided and performance is no critical priority, partial or checked arithmetic offer great safety during runtime. Partial arithmetic operators error on overflow/underflow and division by zero. Checked arithmetic methods return a tuple of the result of the operation and a `Boolean` indicating overflow or other exceptional behaviour.
+If your program needs to detect overflow, use partial or checked arithmetic. For example, `U8(255) +? 1` raises an error that you can handle in a `try` expression. The checked method `U8(255).addc(1)` returns `(0, true)`. The first element is the wrapped sum and the second tells you that it overflowed.
 
 ```
 // partial arithmetic
@@ -1948,8 +1983,6 @@ let result =
   env.out.print("overflow detected")
 end
 ```
-
-Partial as well as checked arithmetic comes with the burden of handling exceptions on every case and incurs some performance overhead, be warned.
 
 | Partial Operator | Method          | Description                                       |
 | ---------------- | --------------- | ------------------------------------------------- |
@@ -3186,6 +3219,43 @@ Everywhere that an error can be generated in Pony (an error command, a call to a
 
 Prior to Pony 0.16.0, call sites of partial functions were not required to be marked with a `?`. This often led to confusion about the possibilities for control flow when reading code. Having every partial function call site clearly marked makes it very easy for the reader to immediately understand everywhere that a block of code may jump away to the nearest error handler, making the possible control flow paths more obvious and explicit.
 
+## Handling two partial calls
+
+Suppose you want to read a number from the command line. First you need the argument. `env.args(0)?` is the name used to run the program, so `env.args(1)?` gives you the first argument after the program name. Then you need to convert that string to an unsigned integer with `u64()?`. Either call can raise an error.
+
+If you just want to print a usage message in either case, put both calls in one `try` and print the message in its `else`. But what if you want to tell the person running the program what went wrong? A Pony error carries no value that identifies which call failed. Give each call its own handler.
+
+```
+actor Main
+  new create(env: Env) =>
+    let arg = try
+      env.args(1)?
+    else
+      env.err.print("Please supply a number.")
+      return
+    end
+
+    try
+      let number = arg.u64()?
+      env.out.print("You entered " + number.string())
+    else
+      env.err.print("Expected an unsigned integer, got '" + arg + "'.")
+    end
+```
+
+When you leave out the argument, the first `else` prints a message and `return` ends the constructor. When you supply an argument, the first `try` gives `arg` its value. If the conversion fails, you can use that same string in the second error message.
+
+If you build the program in a directory named `number`, you can try all three cases.
+
+```
+$ ./number
+Please supply a number.
+$ ./number hello
+Expected an unsigned integer, got 'hello'.
+$ ./number 42
+You entered 42
+```
+
 ## Partial constructors and behaviours
 
 Class constructors may also be marked as partial. If a class constructor raises an error then the construction is considered to have failed and the object under construction is discarded without ever being returned to the caller.
@@ -3252,9 +3322,7 @@ The only language construct that can raise an error, other than the `error` comm
 
 ## Comparison to exceptions in other languages
 
-Pony errors behave very much the same as those in C++, Java, C#, Python, and Ruby. The key difference is that Pony errors do not have a type or instance associated with them. This makes them the same as C++ exceptions would be if a fixed literal was always thrown, e.g. `throw 3;`. This difference simplifies error handling for the programmer and allows for much better runtime error handling performance.
-
-The `else` handler in a `try` expression is just like a `catch(...)` in C++, `catch(Exception e)` in Java or C#, `except:` in Python, or `rescue` in Ruby. Since exceptions do not have types there is no need for handlers to specify types or to have multiple handlers in a single try block.
+If you’re used to catching exceptions by type, you might expect to write one handler for a missing argument and another for a failed conversion on the same `try`. In Pony, the `else` handles any error raised in the body of that `try`, much like `catch(...)` in C++. In the [command-line example](https://tutorial.ponylang.io/expressions/errors.html#handling-two-partial-calls), you can print a different message for each error because you put the two calls in separate `try` expressions.
 
 The `then` block in a `try` expression is just like a `finally` in Java, C#, or Python and `ensure` in Ruby.
 
@@ -3286,6 +3354,17 @@ if a is c then
   // YUP! TRUE!
 end
 ```
+
+The `digestof` operator gives you a `USize` based on identity. If two references point to the same object, they have the same digest.
+
+```
+let a = Foo("hi")
+let b = a
+env.out.print((a is b).string())
+env.out.print(((digestof a) == (digestof b)).string())
+```
+
+Both lines print `true` because `b` refers to the object you created for `a`. Different objects can have the same digest, so use `is` to test identity. An identity-based map uses the standard library’s `HashIs` to hash a key’s digest. When hashes match, `HashIs` compares the keys with `is`.
 
 ## Structural equality
 
@@ -3592,7 +3671,7 @@ new create(env: Env) =>
 
 The type of a lambda is also declared using curly brackets. Within the brackets, the function parameter types are specified within parentheses followed by an optional colon and return type. The example above uses `{(String)}` to be the type of a lambda function that takes a `String` as an argument and returns nothing.
 
-If the lambda object is not declared with a specific reference capability, the reference capability is inferred from the structure of the lambda. If the lambda does not have any captured references, it will be `val` by default; if it does have captured references, it will be `ref` by default. The following is an example of a `val` lambda object:
+Look at the lambda passed to `reduce`. It adds its two arguments without capturing anything from the surrounding scope, so Pony gives the lambda object the reference capability `val`. A lambda that captures a variable defaults to `ref`.
 
 ```
 use "collections"
@@ -3604,7 +3683,7 @@ actor Main
     let r = reduce(l, 0, {(a:U32, b:U32): U32 => a + b })
     env.out.print("Result: " + r.string())
 
-  fun reduce(l: List[U32], acc: U32, f: {(U32, U32): U32} val): U32 =>
+  fun reduce(l: List[U32], acc: U32, f: {(U32, U32): U32} box): U32 =>
     try
       let acc' = f(acc, l.shift()?)
       reduce(l, acc', f)
@@ -3613,7 +3692,7 @@ actor Main
     end
 ```
 
-The `reduce` method in this example requires the lambda type for the `f` parameter to require a reference capability of `val`. The lambda object passed in as an argument does not need to declare an explicit reference capability because `val` is the default for a lambda that does not capture anything.
+The `box` after the closing brace in the type of `f` tells you how `reduce` can use the lambda. It gives `reduce` a read-only reference, which is enough to call the lambda’s `apply` method. You can pass either the `val` lambda shown here or a `ref` lambda whose `apply` method can be called through a read-only reference. You’ll see how these permissions fit together in [Reference Capabilities](https://tutorial.ponylang.io/reference-capabilities/reference-capabilities.html).
 
 As mentioned previously the lambda desugars to an object literal with an `apply` method. The reference capability for the `apply` method defaults to `box` like any other method. In a lambda that captures references, this needs to be `ref` if the function needs to modify any of the captured variables or call `ref` methods on them. The reference capability for the method (versus the reference capability for the object which was described above) is defined by putting the capability before the parenthesized argument list.
 
@@ -3687,6 +3766,8 @@ class Bar
 
 This is a bit of a silly example, but hopefully, the idea is clear. We partially apply the `addmul` function on `foo`, binding the receiver to `foo` and the `add` argument to `3`. We get back an object, `f`, that has an `apply` method that takes a `mul` argument. When it’s called, it in turn calls `foo.addmul(3, mul)`.
 
+In the `addmul` example, `foo` is a `Foo ref`. The [reference capability](https://tutorial.ponylang.io/reference-capabilities/reference-capabilities.html) `ref` lets you read and change the object within the same actor. That lets `addmul` update the field `_f`.
+
 We can also bind all the arguments:
 
 ```
@@ -3716,7 +3797,9 @@ Here, we bound the `mul` argument but left `add` unbound.
 
 Under the hood, we’re assembling an object literal for partial application, just as if you had written a lambda yourself. It captures aliases of some of the lexical scope as fields and has an `apply` function that takes some, possibly reduced, number of arguments. This is actually done as sugar, by rewriting the abstract syntax tree for partial application to be an object literal, before code generation.
 
-That means partial application results in an anonymous class and returns a `ref`. If you need another reference capability, you can wrap partial application in a `recover` expression. It also means that we can’t consume unique fields for a lambda, as the apply method might be called many times.
+The callback keeps that reference so that each call to `f` can update the same `Foo`. You cannot send this callback to another actor because it holds a mutable reference to the same `foo`. See [Recovering Capabilities](https://tutorial.ponylang.io/reference-capabilities/recovering-capabilities.html) for the rules on using `recover`.
+
+The `apply` method might be called many times, so it can’t consume a unique field and leave it empty for the next call.
 
 ## Partially applying a partial application
 
@@ -3855,6 +3938,8 @@ let b: String = "I'm a wombat!" // Also a String val
 ```
 
 **So do I have to specify a reference capability when I define a type?** Only if you want to. There are sensible defaults that most types will use. These are `ref` for classes, `val` for primitives (i.e. immutable references), and `tag` for actors.
+
+When you write a generic type or method, you can allow a set of capabilities for a type parameter. You’ll recognise these sets by names like `#read`. For example, `A: Any #read` lets the caller supply a type with the `ref`, `val`, or `box` capability. All three allow you to read through the reference. See [Capability Constraints](https://tutorial.ponylang.io/generics/generic-constraints.html#capability-constraints) for the other sets.
 
 ## How to create objects with different capabilities
 
@@ -4035,7 +4120,7 @@ You can also give an explicit reference capability:
 let key = recover val line.substring(0, i).>strip() end
 ```
 
-That’s from `net/http/_PayloadBuilder`. We get a substring of `line`, which is a `String iso^`, then we call strip on it, which returns itself. But since strip is a `ref` function, it returns itself as a `String ref^` - so we use a `recover val` to end up with a `String val`.
+Here, `substring` creates a new string and `strip` removes whitespace from it. The chain operator `.>` gives you the string on which you called `strip`. The explicit `recover val` makes the result a `String val`.
 
 ## How does this work?
 
@@ -4047,20 +4132,21 @@ If the `recover` expression could access **non-sendable** values from the enclos
 
 ## Automatic receiver recovery
 
-When you have an `iso` or `trn` receiver, you normally can’t call `ref` methods on it. That’s because the receiver is also an argument to a method, which means both the method body and the caller have access to the receiver at the same time. And *that* means we have to alias the receiver when we call a method on it. The alias of an `iso` is a `tag` (which isn’t a subtype of `ref`) and the alias of a `trn` is a `box` (also not a subtype of `ref`).
+Can you call a `ref` method on an `iso` or `trn` variable? Normally a method call gives the method an alias of the receiver. An alias of an `iso` can only be a `tag`, and an alias of a `trn` can only give you read access through a `box`. Neither allows the method to write.
 
-But we can get around this! If all the arguments to the method (other than the receiver, which is the implicit argument being recovered) *at the call-site* are **sendable**, and the return type of the method is either **sendable** or isn’t used *at the call-site*, then we can “automatically recover” the receiver. That just means we don’t have to alias the receiver - and *that* means we can call `ref` methods on an `iso` or `trn`, since `iso` and `trn` are both subtypes of `ref`.
+For some calls the compiler can temporarily give the method a `ref` to the receiver. This is called **automatic receiver recovery**. The compiler checks what can go into the method and what can come back out:
 
-Notice that this technique looks mostly at the call-site, rather than at the definition of the method being called. That makes it more flexible. For example, if the method being called wants a `ref` argument, and we pass it an `iso` argument, that’s **sendable** at the call-site, so we can still do automatic receiver recovery.
+1. It must be safe to store each argument in the receiver. The compiler checks the arguments you actually pass, so you can pass a `String val` even if the parameter type is `String box`.
+1. If you use the result, its type must be safe to take out of the receiver. You can keep a `U64` count. Keeping a writable reference to a field of an isolated receiver would let you keep changing the field after giving the receiver to another actor. If you discard the result, you keep no such reference.
 
-This may sound a little complicated, but in practice, it means you can write code that treats an `iso` mostly like a `ref`, and the compiler will complain when it’s wrong. For example:
+When these checks pass, you can make the call and keep your original capability afterwards. For example:
 
 ```
 let s = recover String end
 s.append("hi")
 ```
 
-Here, we create a `String iso` and then append some text to it. The append method takes a `ref` receiver and a `box` parameter. We can automatically recover the `iso` receiver since we pass a `val` parameter, so everything is fine.
+Here, `s` is a `String iso`. The `append` method needs a `ref` receiver, but the string literal we pass is a `val`, and we discard the result of the call. That lets `append` change the string while we keep our `iso` reference to it.
 
 # Aliasing
 
@@ -4103,9 +4189,28 @@ There are three things that count as making an alias:
 
 1. When you **assign** a value to a variable or a field.
 1. When you **pass** a value as an argument to a method.
-1. When you **call a method**, an alias of the receiver of the call is created. It is accessible as `this` within the method body.
+1. When you **call a method**, the method body can refer to the receiver as `this`. The receiver capability in the method declaration tells you what the method can do through `this`.
 
 In all three cases, you are making a new *name* for the object. This might be the name of a local variable, the name of a field, or the name of a parameter to a method.
+
+Suppose you have an isolated wombat and want to feed it. Its `feed` method needs a `ref` so it can change the wombat’s hunger level.
+
+```
+class Wombat
+  var _hunger: U64 = 5
+
+  fun ref feed() =>
+    _hunger = 0
+```
+
+You can call that method on a `Wombat iso`:
+
+```
+let wombat: Wombat iso = recover Wombat end
+wombat.feed()
+```
+
+Inside `feed`, `this` is a `Wombat ref`. The method takes no arguments and returns `None`, so [automatic receiver recovery](https://tutorial.ponylang.io/reference-capabilities/recovering-capabilities.html#automatic-receiver-recovery) allows the call. When it returns, you can still use `wombat` as a `Wombat iso`.
 
 ## Alias types
 
@@ -4134,6 +4239,22 @@ fun test(a: Wombat iso): Wombat iso^ =>
 Here, our function takes an isolated Wombat as a parameter and returns an ephemeral isolated Wombat.
 
 This is useful for dealing with `iso` and `trn` types, and for generic types, but it’s also important for constructors. A constructor always returns an ephemeral type, because it’s a new object.
+
+What if a method needs `this` to be a `Wombat iso`? Here’s a method we can add to the same class:
+
+```
+fun iso release(): Wombat iso^ =>
+  consume this
+```
+
+The compiler rejects `wombat.release()` because the caller would still have its isolated reference while the method held another. To give the method the isolated reference, consume the caller’s variable:
+
+```
+let released: Wombat iso = (consume wombat).release()
+released.feed()
+```
+
+The method returns the isolated reference to you with `consume this`. You can now feed the same wombat through `released`. The original name, `wombat`, has been consumed.
 
 # Passing and Sharing References
 
@@ -4511,7 +4632,7 @@ actor Main
     Connect(env.out, TCPConnectAuth(env.root))
 ```
 
-The `use notifier = "net/notifier"` line imports the `net/notifier` subpackage under the name `notifier`, so its types are accessed as `notifier.ClientTCPConnection`. The [Use Statement](https://tutorial.ponylang.io/packages/use-statement.md) page covers this syntax in detail.
+The `use notifier = "net/notifier"` line imports the `net/notifier` subpackage under the name `notifier`, so its types are accessed as `notifier.ClientTCPConnection`. The [Use Statement](https://tutorial.ponylang.io/modules/use-statement.html) page covers this syntax in detail.
 
 The `Main` actor authorizes the `Connect` actor by passing a `TCPConnectAuth` token created from the ambient authority token in `env.root`. The ambient authority token is unforgeable since the `AmbientAuth` constructor is private and the only existing instance is provided by the runtime itself.
 
@@ -4625,13 +4746,15 @@ The normal way to handle that is to be sure you’re using just the code you nee
 
 But we can do better than that.
 
-In Pony, you can optionally declare a set of *safe* modules on the `ponyc` command line, like this:
+In Pony, you can optionally declare a set of *safe* modules on the `ponyc` command line. For example, on a POSIX system:
 
 ```
 ponyc --safe=files:net:process my_project
 ```
 
-Here, we are declaring that only the `files`, `net` and `process` packages are allowed to use C-FFI calls. We’ve established our trust boundary: any other packages that try to use C-FFI calls will result in a compile-time error.
+With this command, `files`, `net` and `process` may make C-FFI calls. The compiler also includes `builtin` in the safe list automatically. A C-FFI call in any other module is a compile-time error.
+
+What code have you trusted when you list `files`? The compiler resolves each name on the safe list to a directory. For a name like `files`, it first checks for a directory of that name where you ran `ponyc`, then checks the compiler’s search paths. A module may use the C-FFI only if its directory matches one on the resolved list. When you review which code may call C, check which directories your build selects. See [How the compiler finds a module](https://tutorial.ponylang.io/modules/use-statement.html#how-the-compiler-finds-a-module) for how a `use` in a source file is resolved.
 # Generics
 
 # Overview
@@ -4640,7 +4763,9 @@ Often when writing code you want to create similar classes or functions that dif
 
 A generic class or method takes type parameters — types that the caller provides, much like a method takes value parameters. Pony uses square brackets for type parameters and parentheses for value parameters, so `Foo[U32]` creates a `Foo` whose type parameter is `U32`, and `Foo[U32](42)` also passes the value `42` to its constructor.
 
-The following sections cover [how to use generics](https://tutorial.ponylang.io/generics/using-generics.html) in Pony, how generics interact with [reference capabilities](https://tutorial.ponylang.io/generics/generics-and-reference-capabilities.html), how to [constrain](https://tutorial.ponylang.io/generics/generic-constraints.html) what types a generic accepts, and how to provide [specialized method bodies](https://tutorial.ponylang.io/generics/iftype-specialization.html) depending on what the type parameter turns out to be.
+If you want an array of strings, you write `Array[String]` and the compiler checks that each element you add is a string. Writing the generic class itself asks more of you. Its methods must work for every type and reference capability the class accepts. Suppose you write a getter that returns a field through a read-only reference to the object. If the field holds an immutable string, you can return that string. If the field holds a mutable string, promising to return a writable reference would let the caller change the string through what began as a read-only reference. You’ll work through that example in [Generics and Reference Capabilities](https://tutorial.ponylang.io/generics/generics-and-reference-capabilities.html).
+
+The following sections cover [how to use generics](https://tutorial.ponylang.io/generics/using-generics.html) in Pony, how to [constrain](https://tutorial.ponylang.io/generics/generic-constraints.html) what types a generic accepts, and how to provide [specialized method bodies](https://tutorial.ponylang.io/generics/iftype-specialization.html) depending on what the type parameter turns out to be.
 
 # Using Generics
 
@@ -5354,7 +5479,11 @@ The two can be used together. A specialization provides a separate body; an `ift
 
 # Overview
 
-Pony code is organised into **modules**. Each program is a single module, possibly using other modules. A reusable set of Pony source files is a **package**.
+When your program grows, you might want to move a class into its own file. Put that file in the same directory as your `Main` actor and you can still use the class by name. The files in that directory belong to the same **module**.
+
+What if you want to use the class in a second program? Move the class into a directory of its own. Now either program can add a `use` statement in the file that needs the class. This makes the public types from that module available in that file.
+
+A **package** groups reusable Pony code and can contain several modules. You’ll see how to use code from the Pony standard library when you get the current time from its `time` package.
 
 ## The module structure
 
@@ -5482,6 +5611,22 @@ use "package:C:/foo/bar"  // OK
 ```
 
 To allow use commands to be portable across operating systems, and to avoid confusion with escape characters, ‘/’ should always be used as the path separator in use commands, even on Windows.
+
+## How the compiler finds a module
+
+Suppose you write `use "time"` in `app/main.pony`. The compiler first looks for a directory called `app/time`. If that directory exists, you get the types defined there, even though the standard library also contains a module called `time`. Each `use` starts in the directory containing the file where you wrote it. You can run `ponyc app` from its parent directory and the lookup still starts in `app`.
+
+The compiler looks for a directory named `time` inside each of the following locations and stops at the first match:
+
+1. The directory containing the importing file.
+1. A `pony_modules` directory in the **parent** of the importing file’s directory, then one in each successive parent up to the filesystem root. The compiler repeats this search starting at the parent of the module you asked it to compile.
+1. The compiler installation’s search directories, including the standard library.
+1. Directories you supplied with `--path`, then directories in the `PONYPATH` environment variable.
+1. Any additional system search directories for your operating system.
+
+If you mean a particular directory, you can give its path. For instance, `use "./time"` in `app/main.pony` requires `app/time` to exist. A path starting with `./` or `../` is always relative to the importing file’s directory. An absolute path goes straight to the specified directory. In both cases, a missing directory is a compile-time error.
+
+When you review a dependency, check which directory its name selects. A local module can supply different code under a familiar name. The [safe modules list](https://tutorial.ponylang.io/object-capabilities/trust-boundary.html#safe-modules) also identifies trusted code by its directory.
 
 # Standard Library
 
@@ -5728,25 +5873,31 @@ FFI is built into Pony and native libraries may be directly referenced in Pony c
 
 To help avoid bugs, Pony requires you to specify the type signatures of FFI functions in advance. While the compiler will trust that you specify the correct types in the signature, it will check the arguments you provide at each FFI call site against the declared signature. This means that you must get the types right only once, in the declaration. A declaration won’t help you if the argument types the native code expects are different to what you think they are, but it will protect you against trivial mistakes and simple typos.
 
-Here’s an example of an FFI signature and call from the standard library:
+Let’s create a directory named `pony-example`. On Windows, the C function `_mkdir` takes just the path. On Linux, `mkdir` also takes a file mode. We can give each function its own declaration and select the one we need when we compile the program.
 
 ```
-use @_mkdir[I32](dir: Pointer[U8] tag) if windows
-use @mkdir[I32](path: Pointer[U8] tag, mode: U32) if not windows
+use @_mkdir[I32](path: Pointer[U8] tag) if windows
+use @mkdir[I32](path: Pointer[U8] tag, mode: U32) if linux
 
-class val FilePath
-  fun val mkdir(must_create: Bool = false): Bool =>
-    // ...
-      let r = ifdef windows then
-        @_mkdir(element.cstring())
-      else
-        @mkdir(element.cstring(), 0x1FF)
-      end
+actor Main
+  new create(env: Env) =>
+    let path = "pony-example"
+    let result = ifdef windows then
+      @_mkdir(path.cstring())
+    elseif linux then
+      @mkdir(path.cstring(), 0x1C0)
+    else
+      compile_error "This example supports Windows and Linux"
+    end
+    if result == 0 then
+      env.out.print("Created " + path)
+    else
+      env.err.print("Couldn't create " + path)
+      env.exitcode(1)
+    end
 ```
 
-FFI functions have the @ symbol before its name, and FFI signatures are declared using the `use` command. The types specified here are considered authoritative, and any FFI calls that use different parameter types will result in a compile error.
-
-The use @ command can take a condition just like other `use` commands. This is useful in this case, since the `_mkdir` function only exists in Windows.
+The `@` before a function name marks an FFI call. The matching `use @` declaration gives the return type in square brackets, followed by the parameters in parentheses. A `use @` declaration can take a condition just like other `use` declarations. On Linux, the compiler selects the declaration with `if linux` and the call with two arguments. The mode `0x1C0` requests read, write, and execute permission for the owner. On either platform, a return value of zero means the directory was created. If you run the program a second time, the directory already exists and the call fails.
 
 If the name of the C function that you want to call is also a [reserved keyword in Pony](https://tutorial.ponylang.io/appendices/keywords.html) (such as `box`), you will need to wrap the name in double quotes (`@"box"`). If you forget to do so, your program will not compile.
 
@@ -5760,98 +5911,131 @@ For FFI functions that have no return value (i.e. they return `void` in C) the r
 
 In Pony, a String is an object with a header and fields, while in C a `char*` is simply a pointer to character data. The `.cstring()` function on String provides us with a valid pointer to hand to C. Our `mkdir` example above makes use of this for the first argument.
 
-Pony classes and structs correspond directly to pointers to the class or struct in C.
+Pony normally passes classes and structs to C by pointer. A Pony class has a type descriptor before its fields. To match the layout of a C struct, use a [Pony struct](https://tutorial.ponylang.io/types/structs.html) with matching field types in the same order.
 
-For C pointers to simple types, such as U64, the Pony `Pointer[]` polymorphic type should be used, with a `tag` reference capability. To represent `void*` arguments, you should use the `Pointer[None] tag` type, which will allow you to pass a pointer to any type, including other pointers. This is needed to write declarations for certain POSIX functions, such as `memcpy`:
-
-```
-// The C type is void* memcpy(void *restrict dst, const void *restrict src, size_t n);
-use @memcpy[Pointer[U8]](dst: Pointer[None] tag, src: Pointer[None] tag, n: USize)
-
-// Now we can use memcpy with any Pointer type
-let out: Pointer[Pointer[U8] tag] tag = // ...
-let outlen: Pointer[U8] tag = // ...
-let ptr: Pointer[U8] tag = // ...
-let size: USize = // ...
-// ...
-@memcpy(out, addressof ptr, size.bitwidth() / 8)
-@memcpy(outlen, addressof size, 1)
-```
-
-When dealing with `void*` return types from C, it is good practice to try to narrow the type down to the most specific Pony type that you expect to receive. In the example above, we chose `Pointer[U8]` as the return type, since we can use such a pointer to construct Pony Arrays and Strings.
-
-To pass pointers to values to C the `addressof` operator can be used (previously `&`), just like taking an address in C. This is done in the standard library to pass the address of a `U32` to an FFI function that takes a `int*` as an out parameter:
+For a C pointer to a simple type, you can use Pony’s `Pointer` with the element type as its type argument. For instance, `Pointer[U8] tag` can hold the address of a byte. What if the C function accepts a pointer to *any* type? C’s `memcpy` takes two such pointers, declared as `void*` and `const void*`, and copies a given number of bytes from one to the other.
 
 ```
-use @frexp[F64](value: F64, exponent: Pointer[U32])
-// ...
-var exponent: U32 = 0
-var mantissa = @frexp(this, addressof exponent)
+use @memcpy[Pointer[U8]](
+  dst: Pointer[None] tag, src: Pointer[None] tag, n: USize)
+
+actor Main
+  new create(env: Env) =>
+    let source = "Hello"
+    let copy = recover iso Array[U8].init(0, source.size()) end
+    @memcpy(copy.cpointer(), source.cpointer(), source.size())
+    env.out.print(String.from_iso_array(consume copy))
 ```
+
+Declaring the parameters as `Pointer[None] tag` lets us pass pointers with any element type. Here, both pointers refer to bytes. We make a separate array with one element for every byte in `source`, so the whole string fits. After the copy, we turn the array into a string and print `Hello`. The C return type is `void*` because `memcpy` returns the destination pointer it received. Since our destination holds bytes, we can declare that return type as `Pointer[U8]`.
+
+Sometimes C needs the address of a Pony variable. The C function `frexp` splits a number into a fraction and a power of two. It returns the fraction and writes the exponent into a signed `int` supplied by the caller.
+
+```
+use @frexp[F64](value: F64, exponent: Pointer[I32])
+
+actor Main
+  new create(env: Env) =>
+    var exponent: I32 = 0
+    let fraction = @frexp(0.125, addressof exponent)
+    env.out.print(fraction.string() + " * 2^" + exponent.string())
+```
+
+We use `addressof exponent` to pass the address of our `I32` variable. When `frexp` returns, `exponent` holds the value C wrote there. The program prints `0.5 * 2^-2`, which is another way to write 0.125.
 
 ### Get and Pass Pointers to FFI
 
-If you want to receive a pointer to an opaque C type, using a pointer to a primitive can be useful:
+Some C libraries give you a pointer that you only ever pass back to the library. You can use such a pointer without knowing what the data at that address looks like. On a system with the X11 and EGL development libraries and an X11 display, for example, you can open an X display and use it to get an EGL display.
 
 ```
-use @XOpenDisplay[Pointer[_XDisplayHandle]](name: Pointer[U8] tag)
-use @eglGetDisplay[Pointer[_EGLDisplayHandle]](disp: Pointer[_XDisplayHandle])
+use "lib:X11"
+use "lib:EGL"
 
-primitive _XDisplayHandle
-primitive _EGLDisplayHandle
+use @XOpenDisplay[Pointer[_XDisplay]](name: Pointer[U8] tag)
+use @eglGetDisplay[Pointer[_EGLDisplay]](display: Pointer[_XDisplay] tag)
+use @XCloseDisplay[I32](display: Pointer[_XDisplay] tag)
 
-let x_dpy = @XOpenDisplay(Pointer[U8])
-if x_dpy.is_null() then
-  env.out.print("XOpenDisplay failed")
-end
+primitive _XDisplay
+primitive _EGLDisplay
 
-let e_dpy = @eglGetDisplay(x_dpy)
-if e_dpy.is_null() then
-  env.out.print("eglGetDisplay failed")
-end
+actor Main
+  new create(env: Env) =>
+    let x_display = @XOpenDisplay(Pointer[U8])
+    if x_display.is_null() then
+      env.err.print("Couldn't open the X display")
+      env.exitcode(1)
+      return
+    end
+
+    let egl_display = @eglGetDisplay(x_display)
+    if egl_display.is_null() then
+      env.err.print("Couldn't get an EGL display")
+      env.exitcode(1)
+    else
+      env.out.print("Got an EGL display")
+    end
+    @XCloseDisplay(x_display)
 ```
 
-The above example would also work if we used `Pointer[None]` for all the pointer types. By using a pointer to a primitive, we are adding a level of type safety, as the compiler will ensure that we don’t pass a pointer to any other type as a parameter to `eglGetDisplay`. It is important to note that these primitives should **not be used anywhere except as a type parameter** of `Pointer[]`, to avoid misuse.
+The two `use "lib:..."` directives [link the libraries](https://tutorial.ponylang.io/c-ffi/linking-c.html) that provide these functions. Passing a null pointer to `XOpenDisplay` selects the default X display. If the call succeeds, we pass the returned pointer to `eglGetDisplay`, then close the X display after checking the result. Why declare a different primitive for each kind of display? Try passing `egl_display` to `XCloseDisplay`. The compiler rejects the call because `XCloseDisplay` expects a `Pointer[_XDisplay] tag`. We use the two primitives only as type arguments to `Pointer`.
 
-### Working with Structs: from Pony to C
+## Working with Structs: from Pony to C
 
-Like we mentioned above, Pony classes and structs correspond directly to pointers to the class or struct in C. This means that in most cases we won’t need to use the `addressof` operator when passing struct types to C. For example, let’s imagine we want to use the `writev` function from Pony on Linux:
+On Linux, `writev` writes data from one or more buffers to a file descriptor. For each buffer you give it a `struct iovec`, which holds the address of the first byte and the number of bytes to write. Here are the C types we need:
 
 ```
-// In C: ssize_t writev(int fd, const struct iovec *iov, int iovcnt)
-use @writev[USize](fd: U32, iov: IOVec tag, iovcnt: I32)
+struct iovec {
+  void *iov_base;
+  size_t iov_len;
+};
 
-// In C:
-// struct iovec {
-//     void  *iov_base;    /* Starting address */
-//     size_t iov_len;     /* Number of bytes to transfer */
-// };
+ssize_t writev(int fd, const struct iovec *iov, int iovcnt);
+```
+
+To write a string to standard output, we need just one buffer. We can define a Pony struct with the same field types in the same order and pass it directly to `@writev`:
+
+```
+use @writev[ISize](fd: I32, iov: IOVec tag, iovcnt: I32)
+
 struct IOVec
-  var base: Pointer[U8] tag = Pointer[U8]
-  var len: USize = 0
+  let base: Pointer[U8] tag
+  let len: USize
 
-let data = "Hello from Pony!"
-var iov = IOVec
-iov.base = data.cpointer()
-iov.len = data.size()
-@writev(1, iov, 1) // Will print "Hello from Pony!"
+  new create(data: String) =>
+    base = data.cpointer()
+    len = data.size()
+
+actor Main
+  new create(env: Env) =>
+    let data = "Hello from Pony!\n"
+    if @writev(1, IOVec(data), 1) != data.size().isize() then
+      env.err.print("Couldn't write the whole message")
+      env.exitcode(1)
+    end
 ```
 
-As you saw, a `IOVec` instance in Pony is equivalent to `struct iovec*`. In some cases, like the above example, it can be cumbersome to define a `struct` type in Pony if you only want to use it in a single place. You can also use a pointer to a tuple type as a shorthand for a struct: let’s rework the above example:
+The first `1` is the file descriptor for standard output. `IOVec(data)` supplies a pointer to our struct, and the final `1` tells C how many structs it can read there. On success you’ll see `Hello from Pony!`. The return type is signed because `writev` can return either the number of bytes written or `-1` for an error.
+
+You can also describe the same fields with a tuple. This time you need `addressof` to pass a pointer to the tuple:
 
 ```
-use @writev[USize](fd: U32, iov: Pointer[(Pointer[U8] tag, USize)] tag, iovcnt: I32)
+use @writev[ISize](fd: I32, iov: Pointer[IOVec] tag, iovcnt: I32)
 
-let data = "Hello from Pony!"
-var iov = (data.cpointer(), data.size())
-@writev(1, addressof iov, 1) // Will print "Hello from Pony!"
+type IOVec is (Pointer[U8] tag, USize)
+
+actor Main
+  new create(env: Env) =>
+    let data = "Hello from Pony!\n"
+    var iov: IOVec = (data.cpointer(), data.size())
+    if @writev(1, addressof iov, 1) != data.size().isize() then
+      env.err.print("Couldn't write the whole message")
+      env.exitcode(1)
+    end
 ```
 
-In the example above, the type `Pointer[(Pointer[U8] tag, USize)] tag` is equivalent to the `IOVec` struct type we defined earlier. That is, *a struct type is equivalent to a pointer to a tuple type with the fields of the struct as elements, in the same order as the original struct type defined them*.
+### Passing structs by value
 
-#### Passing structs by value
-
-Some C functions take structs by value rather than by pointer. Pony’s FFI normally passes all structs as pointers, so calling such a function directly would pass the wrong thing. The `\by_value\` annotation on a parameter causes the compiler to generate a wrapper that dereferences the pointer and passes the struct by value, matching the C function’s signature.
+Suppose a C library defines a point with two fields, `double x` and `double y`. Its `point_sum` function takes a copy of the point and adds the coordinates. How do you pass that copy when a Pony struct normally supplies a pointer? Mark the parameter with `\by_value\`:
 
 ```
 // In C: double point_sum(struct Point p)
@@ -5860,49 +6044,68 @@ use @point_sum[F64](p: Point \by_value\)
 struct Point
   var x: F64 = 0
   var y: F64 = 0
+
+actor Main
+  new create(env: Env) =>
+    let p: Point = Point
+    p.x = 3
+    p.y = 4
+    let sum = @point_sum(p)
+    env.out.print("sum: " + sum.string())
 ```
 
-Annotate each parameter that the C function takes by value. Parameters without the annotation are passed as pointers as usual.
+You still pass `p` at the call site. The compiler generates a wrapper that reads the struct through the pointer and passes its value to C. Annotate each struct parameter that C takes by value.
 
-Struct fields must be primitives or pointers. Nested embedded structs, zero-field structs, 128-bit integers, and variadic functions are not supported. If your struct doesn’t meet these requirements, a [C shim](https://tutorial.ponylang.io/c-ffi/c-shims.html) that wraps the function can bridge the gap.
+A struct passed this way must have at least one field. The fields must be C-compatible primitives or pointers. The compiler doesn’t support nested embedded structs, 128-bit integer fields, or `\by_value\` on [functions that take a variable number of arguments](https://tutorial.ponylang.io/c-ffi/calling-c.html#variadic-c-functions). For these cases you can write a [C shim](https://tutorial.ponylang.io/c-ffi/c-shims.html).
 
-### Working with Structs: from C to Pony
+## Working with Structs: from C to Pony
 
-A common pattern in C is to pass a struct pointer to a function, and that function will fill in various values in the struct. To do this in Pony, you make a `struct` and then use a `NullablePointer`, which denotes a possibly-null type:
+C functions can also write into a struct you provide. For example, on x86-64 Linux with glibc, you can call `ioctl` with the request code `0x5413` (`TIOCGWINSZ`) to read the terminal size. Run this program with a terminal as standard input:
 
 ```
-use @ioctl[I32](fd: I32, req: U32, ...)
+use @ioctl[I32](fd: I32, request: ULong, ...)
 
 struct Winsize
-  var height: U16 = 0
-  var width: U16 = 0
+  var rows: U16 = 0
+  var cols: U16 = 0
+  var xpixel: U16 = 0
+  var ypixel: U16 = 0
 
-  new create() => None
-
-let size = Winsize
-
-@ioctl(0, 21523, NullablePointer[Winsize](size))
-
-env.out.print(size.height.string())
+actor Main
+  new create(env: Env) =>
+    let size: Winsize = Winsize
+    let get_window_size: ULong = 0x5413
+    if @ioctl(0, get_window_size, size) == 0 then
+      let rows = size.rows.string()
+      env.out.print(rows + " rows, " + size.cols.string() + " columns")
+    else
+      env.err.print("Couldn't read the terminal size from standard input")
+      env.exitcode(1)
+    end
 ```
 
-A `NullablePointer` type can only be used with `structs`, and is only intended for output parameters (like in the example above) or for return types from C. You don’t need to use a `NullablePointer` if you are only passing a `struct` as a regular input parameter.
+The first argument, `0`, is the file descriptor for standard input. Passing `size` supplies a pointer to the struct. The terminal driver fills in its fields through that pointer. The C struct has four fields, so we provide space for all four even though we only print the rows and columns. We read them only when the call succeeds.
 
-Without the `\by_value\` annotation, a C function that returns a struct must return a pointer to it. The following in Pony should be read as **returns a pointer to struct `Rect`**:
+You can also receive a pointer to a struct from C. Suppose `struct Rect *from_c(void)` returns a pointer to a rectangle with two `uint16_t` fields. The library guarantees a non-null pointer and keeps the rectangle alive. Declare the return type as `Rect` and you can read its fields directly:
 
 ```
 use @from_c[Rect]()
 
 struct Rect
-  var length: U16
-  var width: U16
+  var length: U16 = 0
+  var width: U16 = 0
+
+actor Main
+  new create(env: Env) =>
+    let rect = @from_c()
+    env.out.print(rect.length.string() + " cm x " + rect.width.string() + " cm")
 ```
 
-As we saw earlier, you can also use a `Pointer[(U16, U16)]` as well. It is the equivalent to our `Rect`.
+If the function can return a null pointer, use `NullablePointer[Rect]` as its return type so you can check before accessing the rectangle.
 
-#### Returning structs by value
+### Returning structs by value
 
-The `\by_value\` annotation also works on return types. When a C function returns a struct by value, annotate the return type in the declaration:
+Now suppose our point library constructs a point and returns it by value. Put `\by_value\` on the return type:
 
 ```
 // In C: struct Point point_make(double x, double y)
@@ -5911,197 +6114,219 @@ use @point_make[Point \by_value\](x: F64, y: F64)
 struct Point
   var x: F64 = 0
   var y: F64 = 0
+
+actor Main
+  new create(env: Env) =>
+    let p = @point_make(3, 4)
+    env.out.print("x: " + p.x.string() + ", y: " + p.y.string())
 ```
 
-The compiler generates a wrapper that receives the struct by value from C and writes it into a Pony-allocated struct. The call returns a pointer to the filled-in struct, just like any other Pony struct. The same [struct field restrictions](https://tutorial.ponylang.io/c-ffi/calling-c.html#passing-structs-by-value) apply.
+The generated wrapper copies the value returned by C into a Pony-allocated struct. You can then read `p.x` and `p.y` as usual. The same [field restrictions](https://tutorial.ponylang.io/c-ffi/calling-c.html#passing-structs-by-value) apply.
 
-You can combine both — annotate parameters and the return type in the same declaration:
+A function can take a struct by value and return one by value too. Here `scale_point` doubles both coordinates when we pass it a factor of `2`:
 
 ```
 // In C:
 // struct Point scale_point(struct Point p, double factor)
 use @scale_point[Point \by_value\](p: Point \by_value\, factor: F64)
+
+struct Point
+  var x: F64 = 0
+  var y: F64 = 0
+
+actor Main
+  new create(env: Env) =>
+    let p: Point = Point
+    p.x = 3
+    p.y = 4
+    let scaled = @scale_point(p, 2)
+    env.out.print("x: " + scaled.x.string() + ", y: " + scaled.y.string())
 ```
 
-### Return-type Polymorphism
+## Return-type Polymorphism
 
-We mentioned before that you should use the `Pointer[None]` type in Pony when dealing with values of `void*` type in C. This is very useful for function parameters, but when we use `Pointer[None]` for the return type of a C function, we won’t be able to access the value that the pointer points to. Let’s imagine a generic list in C:
+Suppose a C library gives you a list that stores pointers. You can put a pointer to a point in one list and a pointer to a string in another. Both lists use the same C functions because the type of an entry is `void*`.
 
 ```
 struct List;
 
-struct List* list_create();
+struct List* list_create(void);
 void list_free(struct List* list);
-
-void list_push(struct List* list, void *data);
+void list_push(struct List* list, void* data);
 void* list_pop(struct List* list);
 ```
 
-Following the advice from previous sections, we can write the following Pony declarations:
+For this example, assume `list_create` always returns a new list and `list_push` always succeeds. The list holds the pointers you give it. You still own the data they point to.
 
 ```
 use @list_create[Pointer[_List]]()
 use @list_free[None](list: Pointer[_List])
-
-use @list_push[None](list: Pointer[_List], data: Pointer[None])
+use @list_push[None](list: Pointer[_List], data: Pointer[None] tag)
 use @list_pop[Pointer[None]](list: Pointer[_List])
 
 primitive _List
-```
 
-We can use these declarations to create lists of different types, and insert elements into them:
-
-```
 struct Point
-  var x: U64 = 0
-  var y: U64 = 0
-
-let list_of_points = @list_create()
-@list_push(list_of_points, NullablePointer[Point].create(Point))
-
-let list_of_strings = @list_create()
-@list_push(list_of_strings, "some data".cstring())
+  let x: U64
+  new create(x': U64) => x = x'
 ```
 
-We can also get elements out of the list, although we won’t be able to do anything with them:
+Let’s put a `Point` in one list and the characters of `"Hello"` in another. We keep the point in a field of `Main` so it stays alive while the C list holds its address. The point already exists. `NullablePointer[Point](_point)` gives us its address in a form we can pass to the `Pointer[None] tag` parameter of `list_push`. The characters of the string literal live for the duration of the program.
 
 ```
-// Compiler error: couldn't find 'x' in 'Pointer'
-let point_x = @list_pop(list_of_points)
-point.x
+actor Main
+  let _point: Point = Point(42)
 
-// Compiler error: wanted Pointer[U8 val] ref^, got Pointer[None val] ref
-let head = String.from_cstring(@list_pop(list_of_strings))
+  new create(env: Env) =>
+    let points = @list_create()
+    @list_push(points, NullablePointer[Point](_point))
+
+    let strings = @list_create()
+    @list_push(strings, "Hello".cstring())
 ```
 
-We can fix this problem by adding an explicit return type when calling `list_pop`:
+What happens when you take the point back out? The return type in the declaration of `list_pop` is `Pointer[None]`. You can pass the pointer back to C, so this code takes the entry out and puts it straight back. If you try to read `entry.x`, the compiler reports that `Pointer` has no field named `x`.
 
 ```
-// OK
-let point = @list_pop[Point](list_of_points)
-let x_coord = point.x
-
-// OK
-let pointer = @list_pop[Pointer[U8]](list_of_strings)
-let data = String.from_cstring(pointer)
+let entry = @list_pop(points)
+@list_push(points, entry)
 ```
 
-Note that the declaration for `list_pop` is still needed: if we don’t add an explicit return type when calling `list_pop`, the default type will be the return type of the declaration.
+C still returns the same address when you specify a return type at the call. Because we put a pointer to a `Point` in the first list, we can write `@list_pop[Point](points)` and read the `x` field at that address. We take the characters out as a pointer to immutable bytes and copy them into a Pony string. The program prints `42` and `Hello`, then frees both lists.
 
-When specifying a different return type for an FFI function, make sure that the new type is [compatible](https://tutorial.ponylang.io/c-ffi/calling-c.html#type-signature-compatibility) with the type specified in the declaration.
+```
+let first = @list_pop[Point](points)
+env.out.print(first.x.string())
+let text = @list_pop[Pointer[U8] val](strings)
+env.out.print(recover val String.copy_cstring(text) end)
 
-### Variadic C functions
+@list_free(points)
+@list_free(strings)
+```
 
-Some C functions are variadic, that is, they can take a variable number of parameters. To interact with these functions, you should also specify that fact in the FFI signature:
+The return type you write is a promise you make to the compiler. In this program each list has an entry when we pop it, and we know what that entry points to. If you ask for a `Point` from the list of strings, Pony has no way to check your promise. [Complete Pony program](https://github.com/ponylang/pony-tutorial/blob/main/code-samples/calling-c-generic-list.pony)
+
+## Variadic C functions
+
+Some C functions take a variable number of arguments. In the signature for `printf`, put `...` after the format string to tell Pony that the function is variadic.
 
 ```
 use @printf[I32](fmt: Pointer[U8] tag, ...)
-// ...
-let run_ns: I64 = _current_t - _last_t
-let rate: I64 = (_partial_count.i64() * 1_000_000_000) / run_ns
-@printf("Elapsed: %lld,%lld\n".cstring(), run_ns, rate)
+
+actor Main
+  new create(env: Env) =>
+    @printf("%s has %d letters\n".cstring(), "Pony".cstring(), I32(4))
 ```
 
-In the example above, the compiler will type-check the first argument to `printf`, but will not be able to check any other argument, since it lacks the necessary type information. It is **very** important that you use `...` in the FFI signature if the corresponding C function is variadic: if you don’t, the compiler might generate a program that is incorrect or crash on some platforms while appearing to work correctly on others.
+The program prints `Pony has 4 letters`. The compiler checks the type of the format string. You’re responsible for matching the remaining arguments to the format. Here `%s` takes a pointer to a null-terminated string, and `%d` takes a C `int`. Keep the `...` in the declaration even if you always pass the same number of arguments. On some platforms the calling convention for a variadic function differs from the one for a function with fixed parameters.
 
-## FFI functions raising errors
+## Handling C errors in Pony
 
-Some FFI functions might raise Pony errors. Functions in existing C libraries are very unlikely to do this, but support libraries specifically written for use with Pony may well do.
-
-FFI calls to functions that **might** raise an error **must** mark it as such by adding a ? after its declaration. The FFI call site must mark it as well. For example:
+A C function can report failure through its return value. To handle that failure in a Pony `try` block, check the return value in a partial Pony function and raise `error` there. For example, this C function returns zero when you pass it zero or a negative number.
 
 ```
-use @pony_os_send[USize](event: AsioEventID, buffer: Pointer[U8] tag, size: USize) ?
-// ...
-// May raise an error
-@pony_os_send(_event, data.cpointer(), data.size()) ?
-```
+#include <stdint.h>
 
-If you’re writing a C library that wants to raise a Pony error, you should do so using the `pony_error` function. Here’s an example from the Pony runtime:
-
-```
-// In pony.h
-PONY_API void pony_error();
-
-// In socket.c
-PONY_API size_t pony_os_send(asio_event_t* ev, const char* buf, size_t len)
+int32_t is_positive(int32_t number)
 {
-  ssize_t sent = send(ev->fd, buf, len, 0);
-
-  if(sent < 0)
-  {
-    if(errno == EWOULDBLOCK || errno == EAGAIN)
-      return 0;
-
-    pony_error();
-  }
-
-  return (size_t)sent;
+  return number > 0;
 }
 ```
 
-A function that calls the `pony_error` function should only be called from inside a `try` block in Pony. If this is not done, the call to `pony_error` will result in a call to C’s `abort` function, which will terminate the program.
+```
+use @is_positive[I32](number: I32)
+
+primitive Positive
+  fun apply(number: I32): I32 ? =>
+    if @is_positive(number) == 0 then error end
+    number
+
+actor Main
+  new create(env: Env) =>
+    try
+      env.out.print(Positive(1)?.string())
+      env.out.print(Positive(0)?.string())
+    else
+      env.out.print("Expected a positive number")
+    end
+```
+
+The first call to `Positive` returns `1`, which `Main` prints. On the second call, `@is_positive(0)` returns zero and `Positive.apply` raises an error. Execution continues in the `else` branch, which prints `Expected a positive number`. The `?` belongs on the partial Pony function and its calls. FFI declarations and FFI calls cannot be partial.
+
+You can run this example by placing `is_positive.c` and `main.pony` in one directory and running `ponyc` there. The compiler builds the C file as a [C shim](https://tutorial.ponylang.io/c-ffi/c-shims.html). [Both source files](https://github.com/ponylang/pony-tutorial/tree/main/code-samples/calling-c-ffi-functions-raising-errors)
 
 ## Type signature compatibility
 
-Since type signature declarations are scoped to a single Pony module, separate modules might define different FFI signatures for the same C function. In this case, as well as the case where you specify a different return type for an FFI call, the compiler will make sure that all calls and declarations are compatible with each other. Two functions are compatible if their arguments and return types are compatible. Two types are compatible with each other if they have the same ABI size and they can be safely cast to each other. The compiler allows the following type casts:
+An FFI declaration is scoped to a Pony module. If two modules call the same C function, each module needs a declaration. The Pony types in those declarations may differ, but both must match how C receives its arguments and returns its result.
 
-- Any `struct` type can be cast to any other `struct` (as they are both pointer types)
-- Pointers and integers can be cast to each other.
-
-Consider the following example:
+For example, `memcmp` compares a given number of bytes at two addresses and returns zero if the bytes match. In `main.pony`, the two `Pointer[None] tag` parameters correspond to the two `const void*` parameters in C. The strings `"Pony"` and `"Pond"` both start with `"Pon"`, so comparing their first three bytes returns zero.
 
 ```
-// In library lib_a
-use @memcmp[I32](dst: Pointer[None] tag, src: Pointer[None] tag, len: USize)
+use cmp = "compare"
+use @memcmp[I32](left: Pointer[None] tag, right: Pointer[None] tag, len: USize)
 
-// In library lib_b
-use @memcmp[I32](dst: Pointer[None] tag, src: USize, len: U64)
+actor Main
+  new create(env: Env) =>
+    let left = "Pony"
+    let right = "Pond"
+    if @memcmp(left.cpointer(), right.cpointer(), 3) == 0 then
+      env.out.print("The first three bytes match")
+    end
+    if not cmp.Strings.equal(left, right) then
+      env.out.print("The whole strings differ")
+    end
 ```
 
-These two declarations have different types for the `src` and `len` parameters. In the case of `src`, the types are compatible since an integer can be cast as a pointer, and vice versa. For `len`, the types will not be compatible on 32 bit platforms, where `USize` is equivalent to `U32`. It is important to take the rules around casting into account when writing type declarations in libraries that will be used by others, as it will avoid any compatibility problems with other libraries.
+The second comparison calls `Strings.equal` from the `compare` module. The declaration of `memcmp` in `compare/compare.pony` uses `Pointer[U8] tag` for both addresses because this module only compares strings. The addresses are passed to C in exactly the same way. This time we compare all four bytes, so the different final letters make `Strings.equal` return `false`.
+
+```
+use @memcmp[I32](left: Pointer[U8] tag, right: Pointer[U8] tag, len: USize)
+
+primitive Strings
+  fun equal(left: String, right: String): Bool =>
+    (left.size() == right.size()) and
+      (@memcmp(left.cstring(), right.cstring(), left.size()) == 0)
+```
+
+Both declarations use `USize` for the byte count because C declares it as `size_t`. If you used `U64`, the widths would match on a 64-bit target but differ on a 32-bit target. When the two calls require incompatible parameter types, the compiler reports conflicting calls to the FFI function. To compile the example, keep `main.pony` in the top directory and `compare.pony` in its `compare/` subdirectory. Run `ponyc` in the top directory. [Complete two-module program](https://github.com/ponylang/pony-tutorial/tree/main/code-samples/calling-c-type-signature-compatibility)
 
 ## Calling FFI functions from Interfaces or Traits
 
-We mentioned in the previous section that FFI declarations are scoped to a single Pony module, with separate modules possibly defining different FFI signatures for the same C function. Importing an external module will not import any FFI declarations, since any name collisions would produce multiple declarations for the same C function name, and thus deciding which declaration to use would be ambiguous.
+Importing a module gives you access to its public types. Its FFI declarations stay in the module that declares them. A default method in a trait or interface can be inherited by a type in another module, so Pony rejects an FFI call in the body of the default method. The same restriction applies to default behaviours.
 
-Given the above fact, if you define any default methods (or behaviors) in an interface or trait, you will not be able to perform an FFI call from them. For example, the code below will fail to compile:
+Try compiling this example. The compiler reports an error at the call to `@printf` in `Foo.apply`.
 
 ```
-use @printf[I32](fmt: Pointer[None] tag, ...)
+use @printf[I32](fmt: Pointer[U8] tag, ...)
 
 trait Foo
   fun apply() =>
-    // Error: Can't call an FFI function in a default method or behavior
-    @printf("Hello from trait Foo\n".cstring())
+    @printf("%s\n".cstring(), "Hello from trait Foo".cstring())
 
 actor Main is Foo
   new create(env: Env) =>
     this.apply()
 ```
 
-If the trait `Foo` above was part of the public API of a module, allowing its `apply` method to perform an FFI call would render `Foo` unusable for any external users, given that the declaration for `printf` would not be in scope.
-
-Fortunately, avoiding this limitation is relatively painless. Whenever you need to call an FFI function from a default method implementation, consider moving said function to a separate type:
+You can still give every `Foo` the same implementation of `apply`. Put the FFI call in a primitive in the module that declares `@printf`, and call the primitive from the trait.
 
 ```
-use @printf[I32](fmt: Pointer[None] tag, ...)
+use @printf[I32](fmt: Pointer[U8] tag, ...)
 
 trait Foo
   fun apply() =>
-    // OK
-    Printf("Hello from trait Foo\n")
+    Printf("Hello from trait Foo")
 
 primitive Printf
   fun apply(str: String) =>
-    @printf(str.cstring())
+    @printf("%s\n".cstring(), str.cstring())
 
 actor Main is Foo
   new create(env: Env) =>
     this.apply()
 ```
 
-By making the change above, we avoid exposing the call to `printf` to any consumers of our trait, thus making it usable by external users.
+Now `Foo.apply` calls a Pony method. When `Main` calls `this.apply()`, the primitive passes the greeting to `printf` and the program prints `Hello from trait Foo`.
 
 # Linking to C Libraries
 
@@ -6293,7 +6518,7 @@ This matters for dependencies, too. A module you depend on can ship a `.c`, and 
 
 ## Platform support
 
-Windows targets are not supported yet. A module containing a `.c` fails on Windows with `C shims are not yet supported when targeting Windows: MSVC include discovery is not implemented`, until that discovery lands. This includes any dependency you pull in that ships a shim.
+To compile a C shim for Windows, build on a Windows host with the Microsoft Visual C++ toolchain and the Windows SDK installed. ponyc uses their include directories to find the C headers.
 
 On macOS, shims resolve system headers through the SDK’s `usr/include`; framework-style includes (clang’s `-F`) are not supported.
 
@@ -7200,67 +7425,67 @@ Here is a more elaborate explanation of Pony’s use of special characters: (a l
 
 This listing explains the usage of every Pony keyword.
 
-| Keyword             | Usage                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `actor`             | defines an actor                                                                                                   |
-| `as`                | conversion of a value to another Type (can raise an error)                                                         |
-| `be`                | behavior, executed asynchronously                                                                                  |
-| `box`               | default reference capability – object is readable, but not writable                                                |
-| `break`             | to step out of a loop statement                                                                                    |
-| `class`             | defines a class                                                                                                    |
-| `compile_error`     | will provoke a compile error                                                                                       |
-| `compile_intrinsic` | implementation is written in C and not available as Pony code                                                      |
-| `continue`          | continues a loop with the next iteration                                                                           |
-| `consume`           | move a value to a new variable, leaving the original variable empty                                                |
-| `digestof`          | create a `USize` value that summarizes the Pony object, similar to a Java object’s `hashCode()` value.             |
-| `do`                | loop statement, or after a with statement                                                                          |
-| `else`              | conditional statement in if, iftype, for, while, repeat, try (as a catch block), match                             |
-| `elseif`            | conditional statement, also used with `ifdef` and `iftype`                                                         |
-| `embed`             | embed a class as a field of another class                                                                          |
-| `end`               | ending of: `if then`, `ifdef`, `iftype`, `while do`, `for in`, `repeat until`, `try`, `object`, `recover`, `match` |
-| `error`             | raises an error                                                                                                    |
-| `for`               | loop statement                                                                                                     |
-| `fun`               | define a function, executed synchronously                                                                          |
-| `if`                | (1) conditional statement                                                                                          |
-|                     | (2) to define a guard in a pattern match                                                                           |
-| `ifdef`             | when defining a build flag at compile time: ponyc –D “foo”                                                         |
-| `iftype`            | (1) type conditional statement `iftype A <: B` checks if `A` is a subtype of `B`                                   |
-|                     | (2) method specialization guard: provides an alternate method body selected at compile time                        |
-| `in`                | used in a for in - loop statement                                                                                  |
-| `interface`         | used in structural subtyping                                                                                       |
-| `is`                | (1) used in nominal subtyping                                                                                      |
-|                     | (2) in type aliasing                                                                                               |
-|                     | (3) identity comparison                                                                                            |
-| `isnt`              | negative identity comparison                                                                                       |
-| `iso`               | reference capability – read and write uniqueness                                                                   |
-| `let`               | declaration of immutable variable: you can’t rebind this name to a new value                                       |
-| `match`             | pattern matching                                                                                                   |
-| `new`               | constructor                                                                                                        |
-| `not`               | logical negation                                                                                                   |
-| `object`            | to make an object literal                                                                                          |
-| `primitive`         | declares a primitive type                                                                                          |
-| `recover`           | removes the reference capability of a variable                                                                     |
-| `ref`               | reference capability – object (on which function is called) is mutable                                             |
-| `repeat`            | loop statement                                                                                                     |
-| `return`            | to return early from a function                                                                                    |
-| `tag`               | reference capability – neither readable nor writeable, only object identity                                        |
-| `then`              | (1) in if and iftype conditional statements                                                                        |
-|                     | (2) as a (finally) block in try                                                                                    |
-| `this`              | the current object                                                                                                 |
-| `trait`             | used in nominal subtyping: `class Foo is TraitName`                                                                |
-| `trn`               | reference capability – write uniqueness, no other actor can write to the object                                    |
-| `try`               | error handling                                                                                                     |
-| `type`              | to declare a type alias                                                                                            |
-| `until`             | loop statement                                                                                                     |
-| `use`               | (1) using a module                                                                                                 |
-|                     | (2) using an external library foo: use “lib:foo”                                                                   |
-|                     | (3) declaration of an FFI signature                                                                                |
-|                     | (4) add a search path for external libraries: `use "path:/usr/local/lib"`                                          |
-| `var`               | declaration of mutable variable: you can rebind this name to a new value                                           |
-| `val`               | reference capability – globally immutable object                                                                   |
-| `where`             | when specifying named arguments                                                                                    |
-| `while`             | loop statement                                                                                                     |
-| `with`              | ensure disposal of an object                                                                                       |
+| Keyword             | Usage                                                                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `actor`             | defines an actor                                                                                                                                                  |
+| `as`                | conversion of a value to another Type (can raise an error)                                                                                                        |
+| `be`                | behavior, executed asynchronously                                                                                                                                 |
+| `box`               | default reference capability – object is readable, but not writable                                                                                               |
+| `break`             | to step out of a loop statement                                                                                                                                   |
+| `class`             | defines a class                                                                                                                                                   |
+| `compile_error`     | will provoke a compile error                                                                                                                                      |
+| `compile_intrinsic` | implementation is written in C and not available as Pony code                                                                                                     |
+| `continue`          | continues a loop with the next iteration                                                                                                                          |
+| `consume`           | move a value to a new variable, leaving the original variable empty                                                                                               |
+| `digestof`          | compute a `USize` from a value’s [identity](https://tutorial.ponylang.io/expressions/equality.html#identity-equality). Different values can have the same digest. |
+| `do`                | loop statement, or after a with statement                                                                                                                         |
+| `else`              | conditional statement in if, iftype, for, while, repeat, try (as a catch block), match                                                                            |
+| `elseif`            | conditional statement, also used with `ifdef` and `iftype`                                                                                                        |
+| `embed`             | embed a class as a field of another class                                                                                                                         |
+| `end`               | ending of: `if then`, `ifdef`, `iftype`, `while do`, `for in`, `repeat until`, `try`, `object`, `recover`, `match`                                                |
+| `error`             | raises an error                                                                                                                                                   |
+| `for`               | loop statement                                                                                                                                                    |
+| `fun`               | define a function, executed synchronously                                                                                                                         |
+| `if`                | (1) conditional statement                                                                                                                                         |
+|                     | (2) to define a guard in a pattern match                                                                                                                          |
+| `ifdef`             | when defining a build flag at compile time: ponyc –D “foo”                                                                                                        |
+| `iftype`            | (1) type conditional statement `iftype A <: B` checks if `A` is a subtype of `B`                                                                                  |
+|                     | (2) method specialization guard: provides an alternate method body selected at compile time                                                                       |
+| `in`                | used in a for in - loop statement                                                                                                                                 |
+| `interface`         | used in structural subtyping                                                                                                                                      |
+| `is`                | (1) used in nominal subtyping                                                                                                                                     |
+|                     | (2) in type aliasing                                                                                                                                              |
+|                     | (3) identity comparison                                                                                                                                           |
+| `isnt`              | negative identity comparison                                                                                                                                      |
+| `iso`               | reference capability – read and write uniqueness                                                                                                                  |
+| `let`               | declaration of immutable variable: you can’t rebind this name to a new value                                                                                      |
+| `match`             | pattern matching                                                                                                                                                  |
+| `new`               | constructor                                                                                                                                                       |
+| `not`               | logical negation                                                                                                                                                  |
+| `object`            | to make an object literal                                                                                                                                         |
+| `primitive`         | declares a primitive type                                                                                                                                         |
+| `recover`           | removes the reference capability of a variable                                                                                                                    |
+| `ref`               | reference capability – object (on which function is called) is mutable                                                                                            |
+| `repeat`            | loop statement                                                                                                                                                    |
+| `return`            | to return early from a function                                                                                                                                   |
+| `tag`               | reference capability – neither readable nor writeable, only object identity                                                                                       |
+| `then`              | (1) in if and iftype conditional statements                                                                                                                       |
+|                     | (2) as a (finally) block in try                                                                                                                                   |
+| `this`              | the current object                                                                                                                                                |
+| `trait`             | used in nominal subtyping: `class Foo is TraitName`                                                                                                               |
+| `trn`               | reference capability – write uniqueness, no other actor can write to the object                                                                                   |
+| `try`               | error handling                                                                                                                                                    |
+| `type`              | to declare a type alias                                                                                                                                           |
+| `until`             | loop statement                                                                                                                                                    |
+| `use`               | (1) using a module                                                                                                                                                |
+|                     | (2) using an external library foo: use “lib:foo”                                                                                                                  |
+|                     | (3) declaration of an FFI signature                                                                                                                               |
+|                     | (4) add a search path for external libraries: `use "path:/usr/local/lib"`                                                                                         |
+| `var`               | declaration of mutable variable: you can rebind this name to a new value                                                                                          |
+| `val`               | reference capability – globally immutable object                                                                                                                  |
+| `where`             | when specifying named arguments                                                                                                                                   |
+| `while`             | loop statement                                                                                                                                                    |
+| `with`              | ensure disposal of an object                                                                                                                                      |
 
 # Examples
 
@@ -7559,6 +7784,8 @@ trait Readable
     """
 ```
 
+The compiler reads your docstring as a [Pony string literal](https://tutorial.ponylang.io/expressions/literals.html#triple-quoted-strings). When you generate API documentation with `pony-doc`, its default output is a MkDocs project. MkDocs renders the text using [Python-Markdown](https://python-markdown.github.io/). For example, write `**bold**` inside the docstring and the reader sees **bold**. Leave a blank line to start a new paragraph. To show a Pony code example, put three backticks followed by `pony` on a line before the example and three backticks on a line after it.
+
 ## Comments
 
 Use **docstrings** first! But if you need to put some comments in the implementation of your methods, perhaps to explain what’s happening on various lines, you can use C++ style comments. In Pony, block comments can be nested.
@@ -7577,15 +7804,50 @@ Use **docstrings** first! But if you need to put some comments in the implementa
 ponyc [OPTIONS] <module directory>
 ```
 
-The most useful options are `--debug`, `--path` or just `-p`, and `--output` or just `-o`.
+## Useful options
 
-`--debug` will skip the LLVM optimizations passes. This should not be mixed up with `make config=debug`, the default make configuration target. `config=debug` will create DWARF symbols, and add slower assertions to ponyc, but not to the generated binaries. For those, you can omit DWARF symbols with the `--strip` or `-s` option.
+### `--debug`
+
+By default, `ponyc` optimizes your program. Compiling with `--debug` skips the LLVM optimization passes and enables debug output from the standard library’s `debug` package.
+
+Suppose you want to check whether a behaviour runs. You can call `Debug.out` inside the behaviour without passing it an `Env`. Save this program in a directory named `greeting`.
+
+```
+use "debug"
+
+actor Main
+  new create(env: Env) =>
+    greet()
+
+  be greet() =>
+    Debug.out("Running greet")
+```
+
+From inside `greeting`, compile and run the program.
+
+```
+ponyc --debug
+./greeting
+```
+
+When `greet` runs, `Debug.out` prints `Running greet` to standard output. Now build the same program with the default options and run it again.
+
+```
+ponyc
+./greeting
+```
+
+The `greet` behaviour still runs, but this time the program exits without printing anything.
+
+You can step through your program with a conventional debugger such as GDB or LLDB. The compiler includes debug symbols by default. Use `--strip` or `-s` to omit them.
+
+### `--path`
 
 `--path` or `-p` take a `:` separated path list as the argument and adds those to the compile-time library paths for the linker to find source modules and the native libraries, static or dynamic, being linked at compile-time or via the FFI at run-time. The system adds several paths already, e.g. on windows it queries the registry to find the compiler run-time paths, you can also use `use "lib:path"` statements in the source code and as a final possibility, you can add `-p` paths. But if you want the generated binary to accept such a path to find a dynamic library on your client system, you need to handle that in your source code by yourself. See the `options` package for this.
 
-`--output` or `-o` takes a directory name where the final binary is created.
+### `--output`
 
-Note that there is *no built-in debugger* to interactively step through your program and interpret the results. But ponyc creates proper DWARF symbols and you can step through your programs with a conventional debugger, such as GDB or LLDB.
+`--output` or `-o` takes a directory name where the final binary is created.
 
 ## Runtime options for Pony programs
 
