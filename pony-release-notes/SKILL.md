@@ -1,12 +1,16 @@
 ---
 name: pony-release-notes
-description: Load when working in a Pony project on any change that touches source code or dependencies.
+description: In a Pony project, load this skill during planning, when changing source code or dependencies, and when preparing a PR with user-facing changes.
 disable-model-invocation: false
 ---
 
 # Pony Release Notes & CHANGELOG
 
 Load `pony-prose` for how the words read. This skill says what belongs in a release note; `pony-prose` says how to write it plainly.
+
+## During planning
+
+Classify each change by what a user will experience. Internal changes such as CI updates and refactoring with no functional difference need no release note. Classify each user-facing change as Fixed, Added, or Changed. If the project’s `VERSION` is `0.0.0`, it has yet to release and needs no release note. For a released project, follow its release process and the mechanics below.
 
 ## Writing Style
 

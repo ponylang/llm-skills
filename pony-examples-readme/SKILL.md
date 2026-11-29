@@ -1,6 +1,6 @@
 ---
 name: pony-examples-readme
-description: Conventions for Pony examples/README.md files. Load when adding, updating, or reorganizing examples in a ponylang project.
+description: Conventions for Pony examples/README.md files. In a Pony project, load this skill when adding, updating, or reorganizing examples or writing their README. Also load it when planning a feature if the project has an examples directory.
 disable-model-invocation: false
 ---
 
@@ -9,6 +9,8 @@ disable-model-invocation: false
 These conventions are derived from existing ponylang examples/README.md files (postgres, redis, lori, crdt, uri, web_link). Follow them when writing or updating an examples/README.md.
 
 Load `pony-prose` for how the prose reads. This skill says what an examples README holds; `pony-prose` says how to write it plainly.
+
+For a feature in a project with an examples directory, include a step in the plan to add or update an example program that demonstrates the new API. Keep a top-level `README.md` in each examples directory describing each example. Update it when adding, changing, or reorganizing examples.
 
 ## Structure
 

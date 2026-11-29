@@ -1,6 +1,6 @@
 ---
 name: pony-ref
-description: Load the Pony language reference (capabilities, property testing, stdlib pitfalls, mort pattern). Load it before Pony coding sessions.
+description: Load the Pony language reference (capabilities, property testing, stdlib pitfalls, mort pattern). Load before writing, modifying, reviewing, or documenting Pony code, and for questions about the language, runtime, testing, stdlib, or performance.
 disable-model-invocation: false
 ---
 
@@ -50,9 +50,9 @@ s.append(" world")  // works because " world" is val (sendable)
 var old_value: Foo iso = _field = new_value  // returns old value
 ```
 
-## Method Chaining (`.>`)
+## Method Chaining
 
-The `.>` operator calls a method but returns the receiver instead of the method's return value. This enables fluent chaining on types with mutating methods that return `None` (or any unwanted return):
+Prefer method chaining over intermediate variables, both when the next call uses the preceding result and when successive calls use the same receiver. Use `.` to call a method on the result and `.>` to continue with the receiver when a method returns something else. Introduce an intermediate variable only when you use it in more than one statement or its name clarifies the code. When the chain exceeds the project’s line limit, break before each `.` or `.>` and indent the calls.
 
 ```pony
 // Without chaining — repeating the receiver on every line
@@ -64,7 +64,7 @@ buf.append("\r\n")
 
 // With chaining — receiver flows through
 let buf = Array[U8]
-buf.>append("HTTP/1.1")
+  .>append("HTTP/1.1")
   .>push(' ')
   .>append("200 OK")
   .>append("\r\n")
@@ -72,7 +72,9 @@ buf.>append("HTTP/1.1")
 
 Works with constructors too — `String.>append("hello").>append(" world")` creates a String, appends to it, and the whole expression evaluates to the String.
 
-**When NOT to chain**: Don't use `.>` when you need the method's actual return value. `.>` discards the return and gives you the receiver back instead.
+## Trait-based state machines
+
+Route every event through the current state, including events all states handle the same way. A reader following the state classes should be able to find the response to every event.
 
 ## Common Gotchas
 
@@ -133,6 +135,8 @@ result = result.mul_partial(10)?.add_partial(digit.i64())?
 
 ## Syntax Essentials
 
+At a call site, introduce named arguments with `where`. The last positional argument has no trailing comma, as in `Foo(a, b where c' = x)`.
+
 ```pony
 actor Main                          // Actor definition
   let _env: Env                     // Immutable field (underscore = private)
@@ -182,6 +186,10 @@ let p = Pair("hello", U8(42))
 Inference works when each type parameter is determined by at least one argument position. Array literals and lambdas at positions whose parameter type mentions the type parameter are skipped during inference and typed afterward, so at least one other argument must pin the type.
 
 Write type arguments explicitly when using: union-typed parameters, type aliases wrapping a generic type, `where` named-only arguments, or when no argument position determines the type parameter.
+
+## Test suites
+
+When writing, changing, or reviewing Pony tests, read [Pony test conventions](references/tests.md) for resource disposal, annotations, and registration across packages.
 
 ## Property-Based Testing
 
@@ -249,10 +257,12 @@ Byte-by-byte is the last resort, not the first workaround. If the refcaps won't 
 
 ## Panic Primitives ("Mort" Pattern)
 
-**Panic primitives for impossible code paths**: When the compiler requires a branch that should never execute (e.g., `else` in a `try` after prior size validation), use a panic primitive instead of silently returning a value. The primitive prints file/line to stderr via FFI and exits. Common variants express intent:
+**Panic primitives for impossible code paths**: When the compiler requires a branch that should never execute (e.g., `else` in a `try` after prior size validation), use a panic primitive instead of silently returning a value. The primitive must print the file and line of the call site to stderr and exit. Common variants express intent:
 - `Unreachable` — compiler can't prove it, but we're certain it's dead code
 - `IllegalState` — state machine violation, function called in wrong state
 - New variants can be added as needed to express other intents
+
+When earlier checks guarantee a `try` cannot fail, write the `else` explicitly and call the package’s panic primitive there, e.g. `else _Unreachable() end` (or `Unreachable()` when the primitive is public).
 
 Implementation: uses `@fprintf`/`@exit`/`@pony_os_stderr` FFI, takes `SourceLoc = __loc` for automatic location, includes project issues URL. A dummy return value may be needed after the call since the compiler doesn't know the primitive diverges. Group multiple variants in a `_mort.pony` file; use `unreachable.pony` for a single primitive. Public or private (`_Unreachable`) depending on package visibility needs. Use `ifdef debug then ... end` wrapper for less-certain cases.
 

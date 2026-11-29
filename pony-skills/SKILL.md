@@ -6,11 +6,13 @@ disable-model-invocation: false
 
 # Pony Skills
 
-When one of these applies, load the named skill.
+When a task matches a row, load the listed skill or read the linked reference.
 
 | When | Load |
 |---|---|
-| Working on Pony at all — before you start, and for questions about capabilities, the type system, the runtime, or testing | `pony-ref` |
+| Changing code in a Pony project | `pony-code-principles` |
+| Before writing, modifying, reviewing, or documenting Pony code, and for questions about capabilities, the type system, the runtime, testing, stdlib, or performance | `pony-ref` |
+| Building a Pony project, changing its build or dependencies, or diagnosing stale Corral dependencies | [Building Pony projects](references/build.md) |
 | Writing any prose that ships with the code — a comment, docstring, release note, README, `AGENTS.md`, issue, PR description, or commit message | `pony-prose` |
 | Before writing or changing a comment or docstring | `pony-comments` |
 | Before writing or changing a project's `AGENTS.md` or `CLAUDE.md` | `pony-agents-md` |
@@ -18,10 +20,11 @@ When one of these applies, load the named skill.
 | Reviewing code, or before opening a PR | `pony-code-review` |
 | Reviewing a documentation-only change | `pony-docs-review` |
 | A problem you notice while working on something else — decide whether it belongs in your change, and if not, capture it and vet it before filing an issue | `pony-vet-suspected-issues` |
-| Writing tests, or assessing test quality | `pony-test-design` |
+| Writing, changing, or reviewing a Pony test suite | [Pony test conventions](../pony-ref/references/tests.md) |
+| Planning or writing tests, including regression tests, or assessing test quality | `pony-test-design` |
 | Writing property-based or generative tests | `pony-pbt-patterns` |
 | Before forming a hypothesis about a non-trivial bug | `pony-debug` |
-| Any change that touches source code or dependencies | `pony-release-notes` |
+| During planning to classify release-note eligibility, when changing source code or dependencies, or when preparing a PR with user-facing changes | `pony-release-notes` |
 | Writing or updating a library's README | `pony-library-readme` |
-| Adding, updating, or reorganizing examples | `pony-examples-readme` |
+| Planning a feature in a project with examples, adding, updating, or reorganizing examples, or writing or updating their README | `pony-examples-readme` |
 | Running the ensemble workflow (on request) | `pony-ensemble` |

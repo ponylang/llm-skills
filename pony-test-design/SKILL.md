@@ -1,22 +1,20 @@
 ---
 name: pony-test-design
-description: Two-stage ensemble for planning meaningful tests. Load when writing tests for new features or reviewing test quality. Counters the tendency to write tests that exercise the stdlib instead of your code. Has full (9-persona) and lightweight (5-persona) modes.
+description: Two-stage ensemble for planning meaningful tests. Load when planning or writing tests, including regression tests, or reviewing test quality. Counters the tendency to write tests that exercise the stdlib instead of your code. Has full (9-persona) and lightweight (5-persona) modes.
 disable-model-invocation: false
 ---
 
 # Test Design
 
-Load this skill when writing tests — for new features, bug fixes, or
-standalone test work. The core problem it addresses: tests that look right but
-aren't. They pass, they get merged, but they're testing the stdlib, or they
-can't actually fail when the code breaks, or they miss the adversarial cases
-entirely.
+This skill addresses tests that look right but aren't. They pass, they get merged, but they're testing the stdlib, or they can't actually fail when the code breaks, or they miss the adversarial cases entirely.
 
 A single agent applying the pony-test-design disciplines will still pattern-match —
 the disciplines become post-hoc rationalizations for tests it was already going
 to write rather than actual constraints on the planning. The two-stage ensemble
 forces genuine exploration of what needs testing and genuine scrutiny of
 whether the proposed tests accomplish it.
+
+For a Pony test suite, also read [Pony test conventions](../pony-ref/references/tests.md).
 
 ## Mode selection
 
