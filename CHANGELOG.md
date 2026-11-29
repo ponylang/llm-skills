@@ -5,6 +5,7 @@ are grouped by date (UTC) with newest first.
 
 ## 2026-11-29
 
+- CHANGED: Keep settled wording when a code reviewer only prefers an earlier version ([PR #90](https://github.com/ponylang/llm-skills/pull/90))
 - ADDED: Make contributor guidance available while writing Pony code ([PR #89](https://github.com/ponylang/llm-skills/pull/89))
 - CHANGED: Install skills as independent copies ([PR #88](https://github.com/ponylang/llm-skills/pull/88))
 
