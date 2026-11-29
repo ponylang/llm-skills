@@ -54,23 +54,17 @@ var old_value: Foo iso = _field = new_value  // returns old value
 
 Prefer method chaining over intermediate variables, both when the next call uses the preceding result and when successive calls use the same receiver. Use `.` to call a method on the result and `.>` to continue with the receiver when a method returns something else. Introduce an intermediate variable only when you use it in more than one statement or its name clarifies the code. When the chain exceeds the project’s line limit, break before each `.` or `.>` and indent the calls.
 
-```pony
-// Without chaining — repeating the receiver on every line
-let buf = Array[U8]
-buf.append("HTTP/1.1")
-buf.push(' ')
-buf.append("200 OK")
-buf.append("\r\n")
+The receiver of each `.>append` or `.>push` call below is the same byte array. The `.size()` call returns its byte count, so `.string()` runs on that count.
 
-// With chaining — receiver flows through
-let buf = Array[U8]
+```pony
+let byte_count = Array[U8]
   .>append("HTTP/1.1")
   .>push(' ')
-  .>append("200 OK")
-  .>append("\r\n")
+  .>append("200 OK\r\n")
+  .size()
+  .string()
+env.out.print(byte_count)
 ```
-
-Works with constructors too — `String.>append("hello").>append(" world")` creates a String, appends to it, and the whole expression evaluates to the String.
 
 ## Trait-based state machines
 
