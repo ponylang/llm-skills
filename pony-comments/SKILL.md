@@ -120,6 +120,8 @@ They are for the people using the thing, not the people maintaining it. Write th
 
 Full does not mean padded. A docstring gives a caller what they need to use the thing correctly: what it does, and the guarantees they can rely on. It says nothing about how it works, and it doesn't restate the signature.
 
+In Pony, put the package docstring in the file named after the package, such as `msgpack.pony` for `msgpack`. Help callers choose an entry point. If two APIs cover similar uses, explain which one suits the common case and why, including when one is safer.
+
 In Pony, `\nodoc\` on test declarations is load-bearing tooling, not prose. Never remove it.
 
 ## What earns a comment

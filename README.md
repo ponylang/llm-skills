@@ -1,6 +1,6 @@
 # Pony LLM Skills
 
-Skills for working with [Pony](https://www.ponylang.io) in any LLM coding harness that supports sub-agents. Each skill is a self-contained reference that your LLM loads on demand during coding sessions.
+Skills for working with [Pony](https://www.ponylang.io) in any LLM coding harness that supports sub-agents. Your LLM loads skills and their references on demand during coding sessions.
 
 ## Tested with
 
@@ -65,20 +65,21 @@ Uninstall removes the installer’s copies and any [matching legacy skill links]
 
 #### pony-skills
 
-A routing index for the other skills — load it (or reference it from a Pony project's `CLAUDE.md` or `AGENTS.md`) and it tells you which `pony-*` skill to load for each task. The single-trigger alternative to wiring up each skill's trigger by hand; a good place to start.
+An index of Pony skills by task, with [Pony build instructions](pony-skills/references/build.md) for builds and dependency management.
 
 ### Pony Language
 
 #### pony-ref
 
-The Pony language reference. Load it at the start of a Pony coding session or when you hit a question about capabilities, the type system, the runtime, or testing.
+A reference for the Pony language, runtime, standard library, and testing tools.
 
 What's in the quick reference (loaded into context automatically):
 
 - Reference capabilities table, subtyping rules, and key patterns (consume, recover, destructive read)
 - Common gotchas (iso aliasing, async stdin, scoping, type aliases)
 - Integer arithmetic modes (wrapping, partial, checked)
-- Syntax essentials
+- Syntax for named arguments and method chains
+- Event handling in trait-based state machines
 - Property-based testing patterns and gotchas
 - Stdlib pitfalls (Reader, Array, Writer, buffered)
 - Panic primitives ("mort" pattern)
@@ -86,6 +87,7 @@ What's in the quick reference (loaded into context automatically):
 
 What's in the `references/` directory (read on demand for deeper questions):
 
+- [Pony test conventions](pony-ref/references/tests.md) for I/O cleanup, test declarations, and package test runners
 - **Type system synopsis** — distilled from the academic papers. Deny-properties matrix, subtyping lattice, viewpoint adaptation tables, safe-to-write rules, recovery, generics.
 - **Runtime/GC synopsis** — ORCA object GC, MAC actor cycle collection, per-actor heaps, causal messaging, the scheduler. Includes an "Implementation Divergences" section documenting where the current ponyc runtime has evolved beyond the papers.
 - **Academic papers** — the full text of all nine Pony papers covering the type system, garbage collection, generics, and distributed programming.
@@ -95,7 +97,7 @@ What's in the `references/` directory (read on demand for deeper questions):
 
 #### pony-prose
 
-How the words read in any prose that ships with the code — comments, docstrings, release notes, READMEs, a project's `AGENTS.md`, commit messages. Load it before writing any of them. It is the layer under the form-specific skills: they say what belongs in each kind of prose, this says how to write it plainly.
+Guidelines for writing plainly about code, from docstrings to commit messages. The form-specific skills cover what belongs in each kind of document.
 
 What's in the quick reference:
 
@@ -107,18 +109,19 @@ What's in the quick reference:
 
 #### pony-comments
 
-What earns a comment, what never belongs in one, and what to do when two distant things must change together. Load it before writing or changing a comment or docstring. Pairs with `pony-prose`, which covers how the words themselves read.
+Guidelines for deciding what to document in comments and docstrings, including how to handle code in different places that must change together. Its companion, `pony-prose`, covers wording.
 
 What's in the quick reference:
 
 - Default to not writing a comment; a better name beats a comment that can go stale
 - Never write a fact with a shelf life (what CI runs, whether a test exists, a version, what the body does)
 - Never narrate history, list callers, or leave dead status prose
+- Package docstrings that help Pony callers choose an API
 - The coupling decision: remove it, pin it, or comment both ends — in that order
 
 #### pony-agents-md
 
-What earns a line in a project's `AGENTS.md`, and what never belongs in one. Load it before writing or changing `AGENTS.md` or `CLAUDE.md`. The file is read on every task in the repository, so it is the most expensive prose the project has — and the agent adding to it is the one who can least see that cost.
+Guidelines for choosing what belongs in a project's `AGENTS.md` or `CLAUDE.md`. Agents read these files on every task in the repository.
 
 What's in the quick reference:
 
@@ -131,10 +134,11 @@ What's in the quick reference:
 
 #### pony-examples-readme
 
-Conventions for writing `examples/README.md` files in ponylang projects. Load it when adding, updating, or reorganizing examples.
+Conventions for documenting examples in a Pony project's `examples/README.md`.
 
 What's in the quick reference:
 
+- Planning a step to add or update an example of the new API and keeping the examples README current
 - Structure conventions (title, intro paragraph, example entries, category grouping)
 - Description format (what it does, what it demonstrates, key concepts)
 - Ordering strategies (by complexity, by category, by directory name)
@@ -142,7 +146,7 @@ What's in the quick reference:
 
 #### pony-library-readme
 
-Conventions for writing Pony library project READMEs. Load it when writing or updating a library's top-level README.
+Conventions for the top-level README in a Pony library.
 
 What's in the quick reference:
 
@@ -152,10 +156,11 @@ What's in the quick reference:
 
 #### pony-release-notes
 
-How to write release notes and manage CHANGELOG entries in ponylang projects. Load it when writing release notes, updating CHANGELOG, or preparing a PR with user-facing changes.
+Release notes and CHANGELOG conventions for Pony projects.
 
 What's in the quick reference:
 
+- Eligibility for user-facing changes in released projects
 - Writing style (user-focused descriptions, dependency bugs as your bugs, breaking change before/after examples)
 - Mechanics (`.release-notes/` directory, individual files per PR, CI aggregation)
 - Changelog labels (`changelog - fixed`, `changelog - added`, `changelog - changed`)
@@ -169,43 +174,47 @@ This skill assumes the target repo has the following GitHub Actions installed an
 
 ### Development Workflow
 
+#### pony-code-principles
+
+Design principles and editing rules for code changes. Projects can also select individual references for qualified names and type-system conventions, sensitive data, or the scope of a change.
+
 #### pony-software-design
 
-Disciplines for software design work — APIs, type systems, features, system boundaries. Load it when designing new interfaces or deciding where ownership boundaries fall. Counters the tendency to retrieve familiar patterns instead of discovering what the problem needs.
+An ensemble process for designing and evaluating APIs, type systems, features, and system boundaries.
 
 Has full (8-persona) and lightweight (5-persona) modes. Full mode runs design (3 personas) and evaluation (5 personas) stages with a feedback loop. Lightweight mode keeps all design personas but reduces evaluation to 2 personas in a single pass.
 
 #### pony-code-review
 
-Ensemble code review with specialized reviewer personas. Load it when conducting a code review of a PR, branch, or local changes.
+Code review by agents examining the same change from different perspectives.
 
 Has full (9-persona, iterative re-review) and lightweight (4-persona, single pass) modes. Personas cover correctness, security, performance, API design, test quality, adversarial scenarios, design principles, prose that breaks the rulebooks (comments, docstrings, release notes, READMEs, `AGENTS.md`), and wildcard concerns.
 
 #### pony-docs-review
 
-Ensemble documentation review — the prose counterpart to `pony-code-review`. Load it when reviewing a documentation-only change (tutorials, READMEs, reference pages). Has full (9-persona, iterative re-review) and lightweight (4-persona, single pass) modes; personas cover accuracy, completeness, prose that breaks `pony-prose`, audience fit, structure, consistency, reader experience, principles, and wildcard concerns.
+Ensemble review of documentation, including tutorials, READMEs, and reference pages. Full mode uses nine personas and includes iterative re-review. Lightweight mode uses four personas in a single pass. The personas cover accuracy, completeness, prose that breaks `pony-prose`, audience fit, structure, consistency, reader experience, principles, and wildcard concerns.
 
 #### pony-vet-suspected-issues
 
-How to handle a problem you notice while working on something else — the bug you spotted in passing, or a finding a review turned up. Load it when you spot one, or when a PR is open and you have some to work through.
+A process for investigating problems discovered during other work or flagged in review.
 
 First you decide whether it belongs to the change you're making — whether that change should have covered it. If it does, it is part of that change. If it doesn't, you capture it as a suspected issue instead of filing on the spot, and vet it after the PR is open: establish it's real, debug it for the cause and how far it reaches, check for duplicates, and review the draft before filing — or discard it. `pony-code-review` and `pony-docs-review` route findings outside the current change here.
 
 #### pony-test-design
 
-Two-stage ensemble for planning meaningful tests. Load it when writing tests for new features or reviewing test quality. Counters the tendency to write tests that exercise the stdlib instead of your code.
+A two-stage ensemble for designing tests and evaluating what they cover.
 
-Has full (8-persona) and lightweight (5-persona) modes. Stage 1 (planning) produces a test strategy from three different analytical angles. Stage 2 (evaluation) stress-tests the strategy for coverage gaps, weak assertions, and missed property-testing opportunities.
+Has full (9-persona) and lightweight (5-persona) modes. Stage 1 (planning) produces a test strategy from three different analytical angles. Stage 2 (evaluation) stress-tests the strategy for coverage gaps, weak assertions, and missed property-testing opportunities.
 
 #### pony-pbt-patterns
 
-Property-based and generative testing patterns. Load it when writing property-based tests, generators, or generative test suites.
+Patterns for designing generators and checking properties in generative tests.
 
 Built on one idea — chance is not coverage, so a generator must bias toward where bugs live. Covers biasing toward important values, swarm testing (varying which operations are enabled so emergent state reaches the extremes), the valid/invalid/mixed boundary triad, compositional generators, and multi-angle oracles. Maps directly onto Pony's property testing framework in `pony_test`.
 
 #### pony-debug
 
-Structured debugging protocol with checkpoints. Load it when debugging non-trivial issues — before forming any hypothesis about the cause.
+A structured debugging process for tracing a symptom to its cause and verifying a fix.
 
 Provides an OODA-loop investigation process: gather observations and controls, compare reproduction measurements with incident evidence, and separate guarantees, observations, and interpretations in a cumulative logbook. Use discriminating measurements to investigate hypotheses, retaining evidence sources and unresolved limits. Exhaust alternatives consistent with a stated invariant before questioning it. Once the causal links have evidence, find every place the cause reaches, decide where the fix belongs, and verify the mechanism and symptom against incident measurements and applicable controls. Especially valuable for Pony's subtle failure modes (capability violations, FFI issues, actor lifecycle problems, CI timeouts from undisposed resources).
 
@@ -213,13 +222,13 @@ Provides an OODA-loop investigation process: gather observations and controls, c
 
 #### pony-ensemble
 
-The mechanical process for producing higher-confidence outputs through decorrelated reasoning paths. Load it when you want the ensemble approach. Multiple agents work the same problem with slightly different attention focuses, then a synthesizer integrates their outputs.
+A workflow for having several agents examine the same problem independently. Each agent has a different focus, and a synthesizer combines their findings.
 
 This is infrastructure — `pony-software-design`, `pony-code-review`, and `pony-test-design` all build on it with domain-specific customizations.
 
 #### pony-synthesize
 
-Fixed instructions for the ensemble synthesizer — integrates multiple agent outputs into a single higher-quality result. Load it as part of the ensemble workflow.
+Instructions for combining independent agents' findings into a single result.
 
 This is infrastructure — loaded by `pony-ensemble` during the synthesis step.
 
@@ -233,9 +242,13 @@ Add these to your `CLAUDE.md` or `AGENTS.md` to load skills automatically when r
 
 Prefer to pick individually? Add any of these instead:
 
+### Pony build instructions
+
+> **Read the Pony build instructions for builds and dependency changes.** When building a Pony project, changing its build or dependencies, or diagnosing stale Corral dependencies, read `references/build.md` in the installed `pony-skills` skill.
+
 ### pony-ref trigger
 
-> **Load `pony-ref` proactively when working on Pony code**: At the start of any conversation where the working directory is a Pony project (contains `corral.json` or `*.pony` files), load `pony-ref` before doing any work. Also load it mid-conversation when hitting capabilities, type system, runtime, or testing questions.
+> **Load `pony-ref` proactively when working on Pony code**: Load it before writing, changing, reviewing, or documenting Pony code, and for questions about the language, runtime, testing, stdlib, or performance.
 
 ### pony-prose trigger
 
@@ -251,7 +264,7 @@ Prefer to pick individually? Add any of these instead:
 
 ### pony-examples-readme trigger
 
-> **Load `pony-examples-readme` when working on examples**: Load it when adding, updating, or reorganizing examples in a Pony project, or when writing an `examples/README.md`.
+> **Load `pony-examples-readme` when working on examples**: In a Pony project, load this skill when adding, updating, or reorganizing examples or writing their README. Also load it when planning a feature if the project has an examples directory.
 
 ### pony-library-readme trigger
 
@@ -259,7 +272,11 @@ Prefer to pick individually? Add any of these instead:
 
 ### pony-release-notes trigger
 
-> **Load `pony-release-notes` for release notes and CHANGELOG**: Load it when working in a Pony project on any change that touches source code or dependencies.
+> **Load `pony-release-notes` for release notes and CHANGELOG**: In a Pony project, load this skill during planning, when changing source code or dependencies, and when preparing a PR with user-facing changes.
+
+### pony-code-principles trigger
+
+> **Load `pony-code-principles` before changing code.** Read its design principles and editing rules.
 
 ### pony-software-design trigger
 
@@ -279,7 +296,7 @@ Prefer to pick individually? Add any of these instead:
 
 ### pony-test-design trigger
 
-> **Load `pony-test-design` when writing tests**: Before writing tests for new features or reviewing test quality, load `pony-test-design`.
+> **Load `pony-test-design` when writing tests**: Load it when planning or writing tests, including regression tests, or reviewing test quality.
 
 ### pony-pbt-patterns trigger
 
