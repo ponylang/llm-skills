@@ -88,7 +88,7 @@ Skills may also include:
 * A `personas/` subdirectory for ensemble-based skills that use multiple agent personas.
 * A `references/` subdirectory for supplementary reference material that the skill loads on demand.
 
-When adding or modifying skills, make sure to update the `README.md` to reflect the changes — including the skill description, what's in the quick reference, and the suggested trigger if applicable.
+When adding or modifying skills, make sure to update the `README.md` to reflect the changes — including the skill description, what's in the quick reference, and the suggested trigger if applicable. In the Skills catalog, describe the purpose of the skill in general terms. Put exact activation conditions in Suggested Triggers.
 
 ## Documentation formatting
 
