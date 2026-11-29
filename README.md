@@ -14,7 +14,7 @@ Skills for working with [Pony](https://www.ponylang.io) in any LLM coding harnes
 
 ## Installation
 
-Clone the repo and run the install script. It detects which harnesses you have installed and symlinks each skill into their skills directory, so the skills stay up to date when you pull.
+You need Git, Python 3.8 or later, and a filesystem that supports hard links where you install the skills. Your home directory must support SQLite file locking. Clone the repository and run the installer to copy the skills into each detected harness.
 
 ```bash
 git clone https://github.com/ponylang/llm-skills.git
@@ -22,20 +22,34 @@ cd llm-skills
 python install.py
 ```
 
-With no arguments, `install.py` installs for every harness it detects: Claude Code (into `~/.claude/skills/`) and Codex (into `~/.agents/skills/`). To target a specific harness regardless of what's detected, pass `--claude` and/or `--codex`.
+Claude Code gets its copies in `~/.claude/skills/` and Codex in `~/.agents/skills/`. To select harnesses yourself, pass `--claude`, `--codex`, or both. Add `--dry-run` to preview an install, update, or uninstall. A preview lists new files as prospective copies. If the filesystem treats two names as the same path, the actual install skips colliding files. Use real directories for each part of the selected harness path under your home directory. The installer skips the harness if that path contains a symlink or a Windows junction.
 
-That's it. Start a new session and the skills are available.
+The installer skips files that already exist at paths it has never installed. To install the repository's copy there, move yours aside and rerun the command. Once the installer creates a file, it tracks that path. Updates and uninstalls can overwrite or remove a replacement file you put there. Keep `~/.pony-llm-skills-install.sqlite3` between runs. The installer uses it to identify the files it can update and remove.
+
+Run one installer at a time. Leave the destination directories and any skill links from an earlier install in place while the command runs. If a run is interrupted, rerun the same command. An interruption just after the installer creates a directory can leave an empty directory behind on uninstall.
+
+Start a new session to use the installed skills.
 
 **Invoking a skill:** In Claude Code, load a skill with a slash command like `/pony-ref`. In Codex, skills load automatically based on their description, or you can mention one explicitly with `$pony-ref`.
 
-To update later:
+### Updating
+
+From the clone, pull changes and rerun the installer. If you selected a harness at install time, pass the same flag when updating.
 
 ```bash
-cd llm-skills
 git pull
+python install.py
 ```
 
-No re-install needed — the symlinks point to your clone, so pulling new content updates the skills automatically.
+The installer refreshes its copies and removes files it previously installed that are now gone from the clone. Files you add alongside the installed files stay in place.
+
+Make skill edits in the clone. The installer copies the working versions of Git-tracked files, including your uncommitted edits. Use `git add` to include a new file. Reinstalling overwrites edits made directly to an installed copy.
+
+### Migrating from a symlink install
+
+Run the update commands above in the clone you originally installed from. The installer removes any symlink in the harness's skills directory whose absolute target is a same-named directory directly inside that clone. This includes links you created by hand and links whose target directory has since been deleted.
+
+The installer then copies the tracked skill files. Any private, untracked files you could previously access through a link stay in the clone and are absent from the installed copy. If any harness still uses skill links, migrate or uninstall those skills before moving the clone.
 
 ### Uninstalling
 
@@ -43,7 +57,7 @@ No re-install needed — the symlinks point to your clone, so pulling new conten
 python install.py --uninstall
 ```
 
-This removes the symlinks from the detected harnesses (or from the harness you select with `--claude`/`--codex`), not the cloned repo.
+Uninstall removes the installer’s copies and any [matching legacy skill links](#migrating-from-a-symlink-install) from all detected harnesses. Pass `--claude` or `--codex` to uninstall from one harness. Files in your clone and files you added alongside the installed copies stay in place.
 
 ## Skills
 

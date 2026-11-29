@@ -1,9 +1,12 @@
-name: Lint install.py
+name: Check installer
 
 on:
   pull_request:
     paths:
       - install.py
+      - install_state.py
+      - tests/test_install.py
+      - .github/workflows/lint-install.yml
 
 concurrency:
   group: lint-install-${{ github.ref }}
@@ -23,5 +26,18 @@ jobs:
           python-version: "3.x"
       - name: Install pylint
         run: pip install pylint
-      - name: Lint install.py
-        run: pylint install.py
+      - name: Lint installer modules
+        run: pylint install.py install_state.py
+
+  test:
+    name: Installer tests (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m unittest discover -s tests
