@@ -50,7 +50,7 @@ the smallest possible design that solves the problem.
 
 ## Context Loading
 
-- Read the code-design principles in `references/principles.md` (alongside this skill) and the project's `AGENTS.md` if it has one
+- Read the [design references](../../references/principles.md), each guide they link, and the project's `AGENTS.md` if it has one
 - Read all design disciplines in SKILL.md — they all apply
 - Read existing codebase code relevant to the design — you need to know what
   already exists to avoid reinventing it

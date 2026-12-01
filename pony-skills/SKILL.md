@@ -10,7 +10,7 @@ When a task matches a row, load the listed skill or read the linked reference.
 
 | When | Load |
 |---|---|
-| Changing code in a Pony project | `pony-code-principles` |
+| Designing, implementing, or reviewing code in a Pony project | `pony-code-principles` |
 | Before writing, modifying, reviewing, or documenting Pony code, and for questions about capabilities, the type system, the runtime, testing, stdlib, or performance | `pony-ref` |
 | Building a Pony project, changing its build or dependencies, or diagnosing stale Corral dependencies | [Building Pony projects](references/build.md) |
 | Writing any prose that ships with the code — a comment, docstring, release note, README, `AGENTS.md`, issue, PR description, or commit message | `pony-prose` |

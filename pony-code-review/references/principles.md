@@ -6,7 +6,7 @@ If the project under review has its own `AGENTS.md` or other stated conventions,
 
 Read each reference in full.
 
-- [Design principles](../../pony-code-principles/references/design.md)
+- [Engineering decision guide](../../pony-code-principles/SKILL.md)
 - [Qualified names, type parameters, and trait defaults](../../pony-code-principles/references/additional.md)
 - [Sensitive data](../../pony-code-principles/references/sensitive-data.md)
 - [Code change discipline](../../pony-code-principles/references/change-discipline.md)

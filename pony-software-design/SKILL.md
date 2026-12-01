@@ -22,6 +22,8 @@ invalidate them. Either way, you have to look. "I already decided that" is never
 a reason to skip re-evaluation — it was decided with less information than you
 have now.
 
+Before proposing a design, read the [design principles](references/principles.md) and each reference it links.
+
 ## Mode selection
 
 The skill has two modes: **full** and **lightweight**. The orchestrator
@@ -101,7 +103,7 @@ definitions are in `personas/design/`.
 |------|-------|
 | `consumer-first.md` | Starts from usage code, derives API from what makes call sites clean |
 | `skeptic.md` | Questions every abstraction, tries to subtract, proposes the smallest design |
-| `principle-checker.md` | Hard verification of each design principle with evidence |
+| `principle-checker.md` | Verifies each applicable design principle with evidence |
 
 ### Orchestrator post-return: evaluate exploration quality
 
@@ -308,7 +310,7 @@ different entry points.
 |------|-------|
 | `consumer-first.md` | Starts from usage code, derives API from what makes call sites clean |
 | `skeptic.md` | Questions every abstraction, tries to subtract, proposes the smallest design |
-| `principle-checker.md` | Hard verification of each design principle with evidence |
+| `principle-checker.md` | Verifies each applicable design principle with evidence |
 
 ### Orchestrator post-return: evaluate exploration quality
 
@@ -386,27 +388,7 @@ The final output includes:
 
 ## Design values
 
-When principles conflict, these values set the priority. We value the left side over the right — but the right side still matters when the left isn't at stake.
-
-**API safety over API minimality** — an error-prone API should be fixed even if the fix adds surface. Prefer solutions that don't expand the API, but never leave a footgun to preserve minimality.
-
-**Correctness over performance** — never sacrifice correctness for speed. Get it right first, then optimize. A faster wrong answer is still wrong.
-
-**Correctness over concision** — correct but verbose beats concise but wrong. Don't simplify code or APIs at the cost of correct behavior.
-
-**Security over performance** — never skip validation at trust boundaries for speed. Optimize how you validate, not whether you validate. Security is correctness.
-
-**Interface simplicity over implementation simplicity** — accept a harder implementation to give users a clean interface. The consumer's experience matters more than the implementer's convenience.
-
-**Performance over interface simplicity** — runtime speed matters more than programmer convenience. It's acceptable to make things harder on the user to improve performance, but never at the cost of correctness.
-
-**Simplicity over consistency** — don't force artificial consistency when it makes things harder to use. If two similar things genuinely need different interfaces, let them be different.
-
-**Explicitness over implicitness** — when the language allows something to work by magic (implicit conversions, convention-based wiring, unnamed dependencies), prefer the version that states what's happening. The cost of a few extra characters is less than the cost of reconstructing hidden knowledge.
-
-**Type safety over convenience** — use the type system to encode constraints even when it's more work. Distinct types for distinct semantics, validated wrappers over raw primitives, explicit error vocabularies over generic errors. "We could just use a String here" is almost always wrong.
-
-**Changeability over predictive design** — make designs modular and replaceable so future needs can be accommodated, but don't add abstractions, extension points, or features for changes that haven't happened yet. Easy to modify beats designed for a specific predicted modification.
+Use the [design priorities](../pony-code-principles/SKILL.md#design-priorities) and [tradeoffs in code and APIs](../pony-code-principles/SKILL.md#tradeoffs-in-code-and-apis) when principles conflict. Follow the project's stated priorities where they differ.
 
 ## The disciplines
 
@@ -1091,25 +1073,11 @@ Each error variant added to a public API is hard to remove later; the consumer
 sketch shows which distinctions the caller actually needs versus which are
 internal detail.
 
-### When in doubt, ask
+### Decide when to ask
 
-Design is full of decision points where two reasonable paths diverge. When you
-hit one — when a design choice could go either way and you don't have a clear
-reason to prefer one — stop and ask. Present the tradeoff, say what you're
-uncertain about, and get input before committing to a direction.
+Follow the workflow's rules for which decisions need human input. When it delegates a choice between internal implementations, apply the [design principles](../pony-code-principles/SKILL.md#choosing-between-designs) and choose. Explain the evidence for the choice.
 
-The instinct to keep moving and produce a complete design is the enemy here.
-An unasked question that leads to a wrong turn costs more than the pause. The
-whole point of collaboration is that the human has context and judgment that
-the model doesn't. Use it.
-
-This applies especially to:
-- Ownership boundaries (should the framework own this or the user?)
-- Abstraction level (is this too much? too little?)
-- When the consumer sketch reveals a tension and you're not sure which side to
-  resolve it on
-- When you're about to add something because other systems have it but you're
-  not sure this system needs it
+If a decision needs human input, describe the difference that matters. For example, moving a responsibility from a library to its callers changes what every caller has to implement. Show the effect on a caller and identify the tradeoff the project's priorities leave open.
 
 ### Design is the map, the plan is one path
 
