@@ -8,6 +8,8 @@ disable-model-invocation: false
 
 Ensemble code review that synthesizes findings from specialized reviewer personas. Has two modes: full (9 personas, iterative re-review) and lightweight (4 personas, single pass). Not for one-line config changes or typo fixes — ask permission to skip review for those.
 
+Before reviewing the change, read the [code review principles](references/principles.md) and each reference it links.
+
 ## Mode Selection
 
 The skill has two modes: **full** and **lightweight**. The orchestrator selects the appropriate mode based on the criteria below and proceeds. Report the mode choice when presenting results — the human can request full mode if lightweight was used and they want deeper coverage.
@@ -51,27 +53,7 @@ The pony-synthesize skill's output format (Integrated Result, Synthesis Rational
 
 ## Design Values
 
-When principles conflict, these values set the priority. We value the left side over the right — but the right side still matters when the left isn't at stake.
-
-**API safety over API minimality** — an error-prone API should be fixed even if the fix adds surface. Prefer solutions that don't expand the API, but never leave a footgun to preserve minimality.
-
-**Correctness over performance** — never sacrifice correctness for speed. Get it right first, then optimize. A faster wrong answer is still wrong.
-
-**Correctness over concision** — correct but verbose beats concise but wrong. Don't simplify code or APIs at the cost of correct behavior.
-
-**Security over performance** — never skip validation at trust boundaries for speed. Optimize how you validate, not whether you validate. Security is correctness.
-
-**Interface simplicity over implementation simplicity** — accept a harder implementation to give users a clean interface. The consumer's experience matters more than the implementer's convenience.
-
-**Performance over interface simplicity** — runtime speed matters more than programmer convenience. It's acceptable to make things harder on the user to improve performance, but never at the cost of correctness.
-
-**Simplicity over consistency** — don't force artificial consistency when it makes things harder to use. If two similar things genuinely need different interfaces, let them be different.
-
-**Explicitness over implicitness** — when the language allows something to work by magic (implicit conversions, convention-based wiring, unnamed dependencies), prefer the version that states what's happening. The cost of a few extra characters is less than the cost of reconstructing hidden knowledge.
-
-**Type safety over convenience** — use the type system to encode constraints even when it's more work. Distinct types for distinct semantics, validated wrappers over raw primitives, explicit error vocabularies over generic errors. "We could just use a String here" is almost always wrong.
-
-**Changeability over predictive design** — make designs modular and replaceable so future needs can be accommodated, but don't add abstractions, extension points, or features for changes that haven't happened yet. Easy to modify beats designed for a specific predicted modification.
+Use the [design priorities](../pony-code-principles/SKILL.md#design-priorities) and [tradeoffs in code and APIs](../pony-code-principles/SKILL.md#tradeoffs-in-code-and-apis) when principles conflict. Follow the project's stated priorities where they differ.
 
 ## Process: Full Mode
 

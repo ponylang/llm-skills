@@ -53,6 +53,6 @@ baked into the structure, not gaps in a test suite.
 
 ## Context Loading
 
-- Read the code-design principles in `references/principles.md` (alongside this skill) and the project's `AGENTS.md` if it has one
+- Read the [design references](../../references/principles.md), each guide they link, and the project's `AGENTS.md` if it has one
 - Read the candidate design from Stage 1 synthesis
 - Load `pony-test-design` for additional context on what makes tests meaningful

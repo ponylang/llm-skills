@@ -176,7 +176,7 @@ This skill assumes the target repo has the following GitHub Actions installed an
 
 #### pony-code-principles
 
-Design principles and editing rules for code changes. Projects can also select individual references for qualified names and type-system conventions, sensitive data, or the scope of a change.
+The [engineering decision guide](pony-code-principles/SKILL.md) gives correctness first priority, followed by performance, simplicity, consistency, and completeness. It explains how to use that order when choosing between designs, implementing features, and reviewing code. Projects can also select individual references for qualified names and type-system conventions, sensitive data, or the scope of a change.
 
 #### pony-software-design
 
@@ -276,7 +276,7 @@ Prefer to pick individually? Add any of these instead:
 
 ### pony-code-principles trigger
 
-> **Load `pony-code-principles` before changing code.** Read its design principles and editing rules.
+> **Load `pony-code-principles` before designing, implementing, or reviewing code.** Apply its design priorities and engineering principles. When changing or reviewing code, also read its editing rules.
 
 ### pony-software-design trigger
 
