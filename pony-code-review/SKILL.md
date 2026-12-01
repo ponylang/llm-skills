@@ -258,6 +258,8 @@ Followed by:
 
 Include these instructions in every persona agent's prompt.
 
+Do not run tests yourself. Use the test results the orchestrator supplies.
+
 Each persona produces two artifacts:
 
 ### Evidence File
@@ -275,7 +277,7 @@ A structured summary for the synthesizer to work from:
 - **Finding**: What's wrong (concise — full evidence is in the file)
 - **Suggested fix**: If applicable
 
-Confidence calibration: **High** = verified by reading code or running tests. **Medium** = strong inference from code structure, not directly verified. **Low** = inferred from patterns or conventions, may not apply.
+Confidence calibration: **High** = verified by reading code or inspecting test results from the orchestrator. **Medium** = strong inference from code structure, not directly verified. **Low** = inferred from patterns or conventions, may not apply.
 
 **Passes** — key things checked that look correct. Brief.
 
