@@ -59,7 +59,11 @@ Use the [design priorities](../pony-code-principles/SKILL.md#design-priorities) 
 
 1. **Identify the review target.** PR URL, branch name, or local changes. If not specified, ask. Resolve the target into concrete instructions for agents: the base branch to diff against, the git diff command or `gh pr diff` command to run, and any design doc or issue URLs for context.
 
-2. **Build and run tests once.** Capture the build output and test results. These results are provided to persona agents that need them — no agent runs tests itself. If the build fails or tests fail, proceed with the review anyway — provide the failure output to all personas and note whether the failure is pre-existing or introduced by the change.
+2. **Choose checks for the change.** Cover what the change can affect. Include any checks the project requires. Before reusing a result, identify which check ran and which revision or working tree it covered. Inspect the diff from that state to the review target. The orchestrator runs each check that lacks an applicable result once for all personas and captures the output.
+
+   For an ordinary comment or documentation edit, checking the text against the source can suffice even on the first review. For an edited doctest or a document subject to lint, use a result that covers the edit.
+
+   If a check fails, continue the review and give every persona the failure output. State whether the failure predates the change or the change introduced it. If the evidence cannot distinguish the two, say so.
 
 3. **Create a temporary directory for evidence files.** Use `~/tmp/code-review-<timestamp>/`, where `<timestamp>` is seconds-precision (e.g., `2026-06-05-143052`). Pick a concrete path up front — substitute a real timestamp for `<timestamp>` and reuse that literal path verbatim in every subsequent step. Each shell command runs in a fresh process, so don't try to recompute the path. Each persona will write its detailed evidence to a file in this directory. Generate the file path for each persona (e.g., `correctness-evidence.md`) and pass it in the prompt.
 
@@ -69,7 +73,7 @@ Use the [design priorities](../pony-code-principles/SKILL.md#design-priorities) 
    - The code-review principles: read `references/principles.md` (alongside this skill) and each reference it links. Include the contents of all of them in the agent prompt, the same way referenced skills are injected above. Also instruct the agent to read the project `AGENTS.md` if one exists (not all projects have one; if absent, note it and proceed) and to follow its conventions, including loading any skills it references.
    - The review target: base branch, diff command, PR URL, and any related issue/discussion URLs.
    - Instructions to read all changed files in full (not just diffs), plus supporting files needed for context.
-   - For Correctness, Adversarial, and Tests personas: the captured build output and test results from step 2.
+   - Give Correctness, Adversarial and Tests the evidence from step 2, including what you inspected when inspection was sufficient.
    - The shared persona output format (below), including the evidence file path and instructions to write detailed evidence to that file and return a summary.
    - Instructions to run a reviewer loop before returning — the reviewer checks the persona's analysis for coherence, completeness, and evidence quality, not the underlying code a second time.
    - Instructions that a change whose scope is wrong is itself a finding, in either direction. Too small: the persona sees something the change should have covered — another place the same cause reaches, another site where the shape being introduced belongs. Too large: it sees something in the change that no justification ties to the rest. Ask whether one reason accounts for everything the change does, and whether anything it should account for is missing. Don't withhold either kind because of where it sits in the diff. Everyone who looks at a change is responsible for whether its scope is right; no single step owns that.
@@ -158,7 +162,7 @@ Pick whichever is most relevant to the change. If multiple conditions apply, pic
 
 1. **Identify the review target.** Same as full mode — PR URL, branch name, or local changes. Resolve into concrete diff instructions for agents.
 
-2. **Build and run tests once.** Same as full mode — capture output, proceed with review even if build or tests fail.
+2. **Choose checks for the change.** Follow step 2 of full mode.
 
 3. **Create a temporary directory for evidence files.** Use `~/tmp/code-review-<timestamp>/`. Same convention as full mode.
 
@@ -168,7 +172,7 @@ Pick whichever is most relevant to the change. If multiple conditions apply, pic
    - The code-review principles: read `references/principles.md` (alongside this skill) and each reference it links. Include the contents of all of them in the agent prompt, the same way referenced skills are injected above. Also instruct the agent to read the project `AGENTS.md` if one exists (not all projects have one; if absent, note it and proceed) and to follow its conventions, including loading any skills it references.
    - The review target: base branch, diff command, PR URL, and any related issue/discussion URLs.
    - Instructions to read all changed files in full (not just diffs), plus supporting files needed for context.
-   - The captured build output and test results from step 2 — always provided to Correctness and Adversarial. Also provided to Tests when it is the context-dependent persona.
+   - Give Correctness and Adversarial the evidence from step 2, including what you inspected when inspection was sufficient. Give Tests the same evidence when that persona participates.
    - The shared persona output format (below), including the evidence file path and instructions to write detailed evidence to that file and return a summary.
    - Instructions to run a reviewer loop before returning — the reviewer checks the persona's analysis for coherence, completeness, and evidence quality, not the underlying code a second time.
    - Instructions that a change whose scope is wrong is itself a finding, in either direction. Too small: the persona sees something the change should have covered — another place the same cause reaches, another site where the shape being introduced belongs. Too large: it sees something in the change that no justification ties to the rest. Ask whether one reason accounts for everything the change does, and whether anything it should account for is missing. Don't withhold either kind because of where it sits in the diff. Everyone who looks at a change is responsible for whether its scope is right; no single step owns that.
@@ -229,6 +233,8 @@ The synthesizer should pay special attention to:
 - **When digging deeper**: Same as full mode — summaries by default, evidence files when needed.
 
 ## Final Output Format
+
+When presenting the review, briefly report what you inspected, which checks you ran and what passed or failed. Identify any results you reused and why they still apply. Name any required evidence you could not obtain.
 
 Findings grouped by severity, then by location:
 
