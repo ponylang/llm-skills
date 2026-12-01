@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file. Entries
 are grouped by date (UTC) with newest first.
 
+## 2026-12-01
+
+- CHANGED: Apply engineering principles when choosing a design ([PR #91](https://github.com/ponylang/llm-skills/pull/91))
+
 ## 2026-11-29
 
 - CHANGED: Keep settled wording when a code reviewer only prefers an earlier version ([PR #90](https://github.com/ponylang/llm-skills/pull/90))
