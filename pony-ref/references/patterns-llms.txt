@@ -15,6 +15,7 @@
 
 - [Overview](https://patterns.ponylang.io/behavioral/index.md)
 - [State Machine](https://patterns.ponylang.io/behavioral/state-machine.md)
+- [Visitor](https://patterns.ponylang.io/behavioral/visitor.md)
 
 ## Code Sharing Patterns
 
