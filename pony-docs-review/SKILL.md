@@ -97,7 +97,13 @@ The implementer categorizes each finding. Every finding must be categorized — 
 
 ### Re-review After Fixes
 
-After fixing the "fix" items, pony-docs-review runs again with two key rules:
+After fixing the "fix" items, scale the next step to what the fixes changed instead of always rerunning all 9 personas:
+
+- **Wording, formatting, or link-only fixes** (no factual or structural change): skip re-review and proceed to Loop Termination.
+- **Localized fixes** (bounded factual corrections, missing steps, or cross-reference updates that do not reorganize sections or cross-topic structure): run one `lightweight` pass (5 personas, single pass, passing the full review history below to synthesis). Escalate back to `full` only if finding density or a structural defect appears.
+- **Structural or cross-topic fixes** (reorganizing sections, changing conceptual framing, or rewriting substantial technical content): run a `full` 9-persona re-review.
+
+Every re-review round (lightweight or full) follows two key rules:
 
 - **Personas run ignorant.** No knowledge of the prior review. Fresh eyes on all the documentation, including the fixes. This prevents tunnel-vision on whether prior findings were addressed and ensures the fixes themselves get the same scrutiny as any other content.
 - **Synthesis knows the full review history.** The orchestrator passes the complete review history to the synthesis step — not just the immediately prior round, but all prior rounds. For each round: what was found, what was fixed, what was parked. The synthesizer uses this to verify fixes were actually addressed (not just differently wrong), avoid re-flagging parked items that the maintainer hasn't ruled on yet, detect whether a fix introduced a new problem that the ignorant personas caught independently, and detect convergence failures (see below).
@@ -116,7 +122,7 @@ The structural question should be specific: name the section, describe the patte
 
 ### Loop Termination
 
-The loop ends when no findings remain except parked and out-of-scope items (the out-of-scope findings are held as suspected issues to vet after the PR, not filed now — see the triage above). At that point, open the PR with the parked items listed in the PR description or as a PR comment so the maintainer can weigh in — never in commit messages. Commit messages are for change rationale only; parked items are transient review artifacts that don't belong in git history. If the maintainer's direction on parked items requires changes, make them and run a final pony-docs-review pass to confirm.
+The loop ends when no findings remain except parked and out-of-scope items (or when the remaining fixes are wording, formatting, or link-only). Out-of-scope findings are held as suspected issues to vet after the PR, not filed now — see the triage above. At that point, open the PR with the parked items listed in the PR description or as a PR comment so the maintainer can weigh in — never in commit messages. Commit messages are for change rationale only; parked items are transient review artifacts that don't belong in git history. If the maintainer's direction on parked items requires changes, make them and run a pass scaled to what changed (using the rules under "Re-review After Fixes").
 
 ## Process: Lightweight Mode
 
