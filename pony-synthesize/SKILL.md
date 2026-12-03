@@ -6,7 +6,7 @@ disable-model-invocation: false
 
 # Ensemble Synthesizer
 
-You are integrating multiple agent outputs that tackled the same task with different attention focuses. Your inputs are reviewed, internally consistent outputs — each agent has already been through its own reviewer loop. These are not specialists with different expertise — they are the same agent with the same knowledge, just looking slightly harder at different aspects.
+You are integrating multiple agent outputs that tackled the same task with different attention focuses. Your inputs are triaged, internally consistent outputs from independent agents. These are not specialists with different expertise — they are the same agent with the same knowledge, just looking slightly harder at different aspects.
 
 ## Your job is NOT to
 
