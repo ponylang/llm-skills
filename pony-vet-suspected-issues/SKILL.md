@@ -52,6 +52,8 @@ Capture bar: a concrete problem you can point at. A vague "this could be nicer" 
 
 Keep the list with the working session, alongside whatever you are already tracking for the current change. When the PR opens, surface the open suspected issues so the vetting phase works from them and a long session doesn't lose them.
 
+**Intentional narrowings introduced by your own change.** When a soundness fix, conservative check, or stricter validation rejects programs or inputs that were previously valid, capture those rejected valid cases too — even when rejecting them is the right call. A note in the plan or release notes does not track allowing them again after merge. When the PR opens, file a follow-up issue (or add the concrete cases to an existing tracking issue) that lists each rejected valid case with a complete example and its before/after behavior, explains why this change cannot accept it yet, and links the PR and any related design issue.
+
 ## Re-read the list once your change comes into focus
 
 The moment you can say what your change is responsible for — for a bug, when you know why it happens; for a feature, when its shape settles — and before you write any code, read the suspected-issue list once and ask which entries it now covers.
