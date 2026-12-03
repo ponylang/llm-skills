@@ -5,6 +5,7 @@ are grouped by date (UTC) with newest first.
 
 ## 2026-12-03
 
+- CHANGED: Scale full-mode re-reviews to fix size and defer retesting to loop end ([PR #94](https://github.com/ponylang/llm-skills/pull/94))
 - CHANGED: Add Principles to lightweight review mode and widen lightweight triggers ([PR #93](https://github.com/ponylang/llm-skills/pull/93))
 
 ## 2026-12-01
