@@ -98,7 +98,7 @@ So don't judge. Spawn the reader — use your most capable available model.
 
 Do this for a new section, a rewrite, or anything you would have to argue for. A one-line command fix does not need it.
 
-Give a fresh-context subagent two things: the repository, and the proposed `AGENTS.md` in full. Tell it not to read the diff, the branch, the git history, the pull request, or the issue. It has the repository, so it *can* reconstruct all of them, and the withholding only holds if you ask for it. If your harness loads `AGENTS.md` or `CLAUDE.md` into every agent it spawns, move the file out of the tree for the run — otherwise the reader is holding the thing you meant to withhold, and it will tell you what you want to hear.
+Give a fresh-context subagent two things: the repository, and the proposed `AGENTS.md` in full. Tell it not to read the diff, the branch, the git history, the pull request, or the issue. It has the repository, so it *can* reconstruct all of them, and the withholding only holds if you ask for it.
 
 Its ignorance is not a limitation to design around. It is the reader's condition, and it is the only vantage from which the questions can be answered.
 
