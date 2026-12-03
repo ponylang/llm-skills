@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file. Entries
 are grouped by date (UTC) with newest first.
 
+## 2026-12-03
+
+- CHANGED: Add Principles to lightweight review mode and widen lightweight triggers ([PR #93](https://github.com/ponylang/llm-skills/pull/93))
+
 ## 2026-12-01
 
 - CHANGED: Apply engineering principles when choosing a design ([PR #91](https://github.com/ponylang/llm-skills/pull/91))
