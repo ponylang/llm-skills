@@ -198,7 +198,7 @@ Ensemble review of documentation, including tutorials, READMEs, and reference pa
 
 A process for investigating problems discovered during other work or flagged in review.
 
-First you decide whether it belongs to the change you're making — whether that change should have covered it. If it does, it is part of that change. If it doesn't, you capture it as a suspected issue instead of filing on the spot, and vet it after the PR is open: establish it's real, debug it for the cause and how far it reaches, check for duplicates, and review the draft before filing — or discard it. `pony-code-review` and `pony-docs-review` route findings outside the current change here.
+First you decide whether it belongs to the change you're making — whether that change should have covered it. If it does, it is part of that change. If it doesn't, you capture it as a suspected issue instead of filing on the spot, and vet it after the PR is open: verify it from evidence, check its cause and reach, check for duplicates, and review the draft before filing — or discard it. `pony-code-review` and `pony-docs-review` route findings outside the current change here.
 
 #### pony-test-design
 
