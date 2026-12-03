@@ -5,6 +5,7 @@ are grouped by date (UTC) with newest first.
 
 ## 2026-12-03
 
+- CHANGED: Lighten pony-debug for routine bugs and scope counterfactual checks in pony-test-design ([PR #101](https://github.com/ponylang/llm-skills/pull/101))
 - CHANGED: Simplify vetting steps in pony-vet-suspected-issues ([PR #100](https://github.com/ponylang/llm-skills/pull/100))
 - CHANGED: Slim code/docs review rosters and drop temp-file evidence plumbing ([PR #99](https://github.com/ponylang/llm-skills/pull/99))
 - CHANGED: Simplify pony-software-design and pony-test-design ensembles and docs ([PR #98](https://github.com/ponylang/llm-skills/pull/98))
