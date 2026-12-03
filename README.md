@@ -182,7 +182,7 @@ The [engineering decision guide](pony-code-principles/SKILL.md) gives correctnes
 
 An ensemble process for designing and evaluating APIs, type systems, features, and system boundaries.
 
-Has full (8-persona) and lightweight (5-persona) modes. Full mode runs design (3 personas) and evaluation (5 personas) stages with a feedback loop. Lightweight mode keeps all design personas but reduces evaluation to 2 personas in a single pass.
+Has direct (single-agent) mode for bounded extensions within established patterns, and ensemble mode (3 design + 2–3 evaluation personas) for open design problems.
 
 #### pony-code-review
 
@@ -202,9 +202,9 @@ First you decide whether it belongs to the change you're making — whether that
 
 #### pony-test-design
 
-A two-stage ensemble for designing tests and evaluating what they cover.
+Disciplines and a lightweight ensemble for designing meaningful tests and evaluating what they cover.
 
-Has full (9-persona) and lightweight (5-persona) modes. Stage 1 (planning) produces a test strategy from three different analytical angles. Stage 2 (evaluation) stress-tests the strategy for coverage gaps, weak assertions, and missed property-testing opportunities.
+Has direct (single-agent) mode for bounded test additions and regression tests, and ensemble mode (2 planning personas + 2 evaluators) for complex test strategies.
 
 #### pony-pbt-patterns
 

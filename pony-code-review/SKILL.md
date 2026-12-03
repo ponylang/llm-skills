@@ -32,8 +32,6 @@ Use **lightweight mode** when none of the full-mode triggers apply — bounded c
 
 When no full-mode trigger hits, prefer **lightweight** and rely on its escalation check (high finding density, a structural defect, or uncovered cross-subsystem interactions) rather than defaulting to full mode. The orchestrator should state why the change is bounded and which context-dependent persona it picked.
 
-Note: the pony-software-design skill's lightweight mode follows a similar pattern (mode selection, single pass, escalation) but reduces differently — it has two stages and shrinks only the evaluation stage (5→2 personas). Code-review has a single stage, so the reduction is in persona count (9→5). The shared pattern is the mode selection and escalation structure.
-
 ## Invocation Modes
 
 These modes apply to both full and lightweight:
