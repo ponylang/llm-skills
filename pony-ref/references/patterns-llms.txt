@@ -56,6 +56,11 @@
 - [Overview](https://patterns.ponylang.io/error-handling/index.md)
 - [Error as Union Type](https://patterns.ponylang.io/error-handling/error-as-union-type.md)
 
+## Generics Patterns
+
+- [Overview](https://patterns.ponylang.io/generics/index.md)
+- [Generic Numeric Code](https://patterns.ponylang.io/generics/generic-numeric-code.md)
+
 ## Object Capabilities Patterns
 
 - [Overview](https://patterns.ponylang.io/object-capabilities/index.md)
