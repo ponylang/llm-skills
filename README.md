@@ -188,11 +188,11 @@ Has full (8-persona) and lightweight (5-persona) modes. Full mode runs design (3
 
 Code review by agents examining the same change from different perspectives.
 
-Has full (9-persona, iterative re-review) and lightweight (4-persona, single pass) modes. Personas cover correctness, security, performance, API design, test quality, adversarial scenarios, design principles, prose that breaks the rulebooks (comments, docstrings, release notes, READMEs, `AGENTS.md`), and wildcard concerns.
+Has full (9-persona, iterative re-review) and lightweight (5-persona, single pass) modes. Personas cover correctness, security, performance, API design, test quality, adversarial scenarios, design principles, prose that breaks the rulebooks (comments, docstrings, release notes, READMEs, `AGENTS.md`), and wildcard concerns.
 
 #### pony-docs-review
 
-Ensemble review of documentation, including tutorials, READMEs, and reference pages. Full mode uses nine personas and includes iterative re-review. Lightweight mode uses four personas in a single pass. The personas cover accuracy, completeness, prose that breaks `pony-prose`, audience fit, structure, consistency, reader experience, principles, and wildcard concerns.
+Ensemble review of documentation, including tutorials, READMEs, and reference pages. Full mode uses nine personas and includes iterative re-review. Lightweight mode uses five personas in a single pass. The personas cover accuracy, completeness, prose that breaks `pony-prose`, audience fit, structure, consistency, reader experience, principles, and wildcard concerns.
 
 #### pony-vet-suspected-issues
 

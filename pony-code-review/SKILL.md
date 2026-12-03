@@ -1,37 +1,38 @@
 ---
 name: pony-code-review
-description: Ensemble code review with specialized reviewer personas. Has full (9-persona) and lightweight (4-persona) modes. Load when conducting a code review of a PR, branch, or local changes.
+description: Ensemble code review with specialized reviewer personas. Has full (9-persona) and lightweight (5-persona) modes. Load when conducting a code review of a PR, branch, or local changes.
 disable-model-invocation: false
 ---
 
 # Code Review
 
-Ensemble code review that synthesizes findings from specialized reviewer personas. Has two modes: full (9 personas, iterative re-review) and lightweight (4 personas, single pass). Not for one-line config changes or typo fixes — ask permission to skip review for those.
+Ensemble code review that synthesizes findings from specialized reviewer personas. Has two modes: full (9 personas, iterative re-review) and lightweight (5 personas, single pass). Not for one-line config changes or typo fixes — skip review or use a lightweight self-review when the active workflow allows it.
 
 Before reviewing the change, read the [code review principles](references/principles.md) and each reference it links.
 
 ## Mode Selection
 
-The skill has two modes: **full** and **lightweight**. The orchestrator selects the appropriate mode based on the criteria below and proceeds. Report the mode choice when presenting results — the human can request full mode if lightweight was used and they want deeper coverage.
+The skill has two modes: **full** and **lightweight**. The orchestrator selects the appropriate mode based on the triggers below and proceeds. Report the mode choice when presenting results — the human can request full mode if lightweight was used and they want deeper coverage. If the caller or issue assigns a review mode or tier, treat it as a floor: never downgrade below it, and upgrade to **full** if any full-mode trigger applies.
 
-**Full mode** is the default. Use it when:
+Use **full mode** when any of these triggers applies:
 
-- The change has non-obvious scope — a feature, a refactor that moves boundaries, a bug fix with wide blast radius
+- The change alters a public API or documented contract
+- The change introduces a new feature with non-obvious design or wide blast radius
 - The change touches multiple subsystems or crosses ownership boundaries
-- "Is the approach right?" is genuinely uncertain
-- The change is large enough that a single review pass might miss interactions between parts
+- The change touches concurrency, memory management, FFI, or security/trust boundaries
+- "Is the approach right?" is genuinely uncertain, or interactions between parts could be missed in a single pass
 
-**Lightweight mode** is for small, bounded changes within established patterns:
+Use **lightweight mode** when none of the full-mode triggers apply — bounded changes within established patterns:
 
 - Bug fix in a well-understood area
 - Simple refactor (rename, extract, inline)
 - Straightforward test addition
 - Small feature following existing patterns
-- Change touches a single subsystem with clear boundaries
+- Single-subsystem or mechanical multi-file change with clear boundaries
 
-When in doubt, use full mode. Lightweight is appropriate when the change is clearly bounded — the orchestrator should be able to state what makes it bounded and why fewer personas are sufficient.
+When no full-mode trigger hits, prefer **lightweight** and rely on its escalation check (high finding density, a structural defect, or uncovered cross-subsystem interactions) rather than defaulting to full mode. The orchestrator should state why the change is bounded and which context-dependent persona it picked.
 
-Note: the pony-software-design skill's lightweight mode follows a similar pattern (mode selection, single pass, escalation) but reduces differently — it has two stages and shrinks only the evaluation stage (5→2 personas). Code-review has a single stage, so the reduction is in persona count (9→4). The shared pattern is the mode selection and escalation structure.
+Note: the pony-software-design skill's lightweight mode follows a similar pattern (mode selection, single pass, escalation) but reduces differently — it has two stages and shrinks only the evaluation stage (5→2 personas). Code-review has a single stage, so the reduction is in persona count (9→5). The shared pattern is the mode selection and escalation structure.
 
 ## Invocation Modes
 
@@ -43,7 +44,7 @@ These modes apply to both full and lightweight:
 
 ## Relationship to Ensemble Workflow
 
-Use the ensemble workflow with review-specific customizations. Load `pony-ensemble` for the mechanical process. This skill replaces the generic attention focuses with review personas (9 for full mode, 4 for lightweight) and replaces the generic agent output format with the review-specific format defined below.
+Use the ensemble workflow with review-specific customizations. Load `pony-ensemble` for the mechanical process. This skill replaces the generic attention focuses with review personas (9 for full mode, 5 for lightweight) and replaces the generic agent output format with the review-specific format defined below.
 
 The Adversarial persona satisfies the ensemble's "fix reviews require an adversarial focus" requirement — when the review target is a fix, the Adversarial persona naturally focuses on showing the fix is incomplete per its identity statement.
 
@@ -124,19 +125,22 @@ The loop ends when no findings remain except parked and out-of-scope items (the 
 
 ## Process: Lightweight Mode
 
-Lightweight mode runs 4 personas in a single pass with no iterative re-review. Load `pony-ensemble` for the mechanical process.
+Lightweight mode runs 5 personas in a single pass with no iterative re-review. Load `pony-ensemble` for the mechanical process.
 
 ### Personas
 
-**Core trio (always run):**
+**Core four (always run):**
 
 | File | Focus |
 |------|-------|
 | `correctness.md` | Logic, edge cases, completeness for valid inputs |
 | `adversarial.md` | Concrete break scenarios, backward from failure |
 | `editor.md` | Prose that breaks the rulebooks — comments, docstrings, release notes, READMEs, `AGENTS.md` — and leaked-artifact sweep |
+| `principles.md` | Systematic principles audit with evidence |
 
 Editor runs on every lightweight review: a small change can carry prose that breaks the rulebooks, or a review artifact left in the text, and no other lightweight persona reviews prose. It groups a file's small tightenings into one finding, so the review gets one entry rather than a list.
+
+Principles runs on every lightweight review so bounded changes still get a systematic audit against the project's governing principles without requiring a separate pre-PR principle review pass.
 
 **Context-dependent slot (pick 1):**
 
@@ -147,12 +151,11 @@ Editor runs on every lightweight review: a small change can carry prose that bre
 | Change touches trust boundaries or external input | `security.md` |
 | Change is on a hot path or introduces coordination points | `performance.md` |
 
-Pick whichever is most relevant to the change. If multiple conditions apply, pick the most relevant one. If the reason for picking a particular persona is a change characteristic that also appears in the full-mode selection criteria, that's a signal the change warrants full mode — don't use the persona pick to compensate for a wrong mode selection.
+Pick whichever is most relevant to the change. If multiple conditions apply, pick the most relevant one. If the reason for picking a particular persona is a change characteristic that also appears in the full-mode triggers, that's a signal the change warrants full mode — don't use the persona pick to compensate for a wrong mode selection.
 
 **Not included in lightweight:**
 
-- **Principles** — a fresh-context principle check adds diminishing value on small changes. If the change is large enough to benefit from it, it's large enough for full mode.
-- **Wildcard** — the wildcard's value scales with change complexity and the number of other personas whose territory it needs to look beyond. With only 4 focused personas on a small change, there's insufficient covered territory for the wildcard to add meaningful signal.
+- **Wildcard** — the wildcard's value scales with change complexity and the number of other personas whose territory it needs to look beyond. With 5 focused personas on a bounded change, there's insufficient covered territory for the wildcard to add meaningful signal.
 
 ### Steps
 
@@ -162,7 +165,7 @@ Pick whichever is most relevant to the change. If multiple conditions apply, pic
 
 3. **Create a temporary directory for evidence files.** Use `~/tmp/code-review-<timestamp>/`. Same convention as full mode.
 
-4. **Spawn 4 persona agents in parallel**, each as a fresh-context sub-agent using `claude-opus-4-6` if the session uses an Anthropic model, otherwise your most capable available model. When the change touches a project's `AGENTS.md` or `CLAUDE.md`, tell every persona so, scoped to that file: it is loaded into every agent on every task, `pony-agents-md` is its rulebook and is subtractive by design, and a large deletion from it is the intended shape of a fix, not a regression. Each agent's prompt includes:
+4. **Spawn 5 persona agents in parallel**, each as a fresh-context sub-agent using `claude-opus-4-6` if the session uses an Anthropic model, otherwise your most capable available model. When the change touches a project's `AGENTS.md` or `CLAUDE.md`, tell every persona so, scoped to that file: it is loaded into every agent on every task, `pony-agents-md` is its rulebook and is subtractive by design, and a large deletion from it is the intended shape of a fix, not a regression. Each agent's prompt includes:
 
    - The persona document, read from the corresponding file in `personas/`. When a persona's context loading references an external skill (e.g., `pony-prose`, `pony-comments`, `pony-test-design`, `pony-pbt-patterns`, `pony-ref`), read that skill's content and include it in the agent prompt. The Editor persona reviews every kind of prose in the diff, and its rulebooks must be injected in full or it has no standard to review against: `pony-prose` always, plus the form skill for each kind of prose the change touches — `pony-comments` for comments and docstrings in code, `pony-release-notes` for release notes and CHANGELOG entries, `pony-library-readme` or `pony-examples-readme` for READMEs, `pony-agents-md` when the change touches the project's `AGENTS.md` or `CLAUDE.md`.
    - The code-review principles: read `references/principles.md` (alongside this skill) and each reference it links. Include the contents of all of them in the agent prompt, the same way referenced skills are injected above. Also instruct the agent to read the project `AGENTS.md` if one exists (not all projects have one; if absent, note it and proceed) and to follow its conventions, including loading any skills it references.
@@ -223,9 +226,10 @@ The synthesizer should pay special attention to:
 - **Adversarial findings the correctness reviewer missed**: These are high-value — the correctness reviewer was looking forward from the code and didn't see the failure path.
 - **Cross-persona corroboration**: When multiple personas independently flag the same issue from different angles, that's high confidence.
 - **Test gaps matching other findings**: When Tests is the context-dependent persona and identifies coverage gaps that align with issues found by Adversarial or Correctness, those are the highest-priority test additions.
+- **Principle violations others missed**: Findings from the Principles persona that no other persona noticed represent systematic blind spots.
 - **Editor findings**: Send every verified rule violation through triage, regardless of severity.
 - **Pre-existing issues**: Same as full mode — never silently discard them. Flag as pre-existing for triage; the implementer asks whether the change should have covered them before concluding out-of-scope.
-- **Finding density signal**: If the 4 personas collectively produce more findings than expected for the change size, note this explicitly. A high density of findings on a small change suggests the change is more complex than it appeared and may warrant full mode. This is the synthesizer's primary escalation signal.
+- **Finding density signal**: If the 5 personas collectively produce more findings than expected for the change size, note this explicitly. A high density of findings on a small change suggests the change is more complex than it appeared and may warrant full mode. This is the synthesizer's primary escalation signal.
 - **When digging deeper**: Same as full mode — summaries by default, evidence files when needed.
 
 ## Final Output Format
@@ -277,7 +281,7 @@ Confidence calibration: **High** = verified by reading code or running tests. **
 
 ## Personas
 
-The persona documents are in `personas/`. Full mode uses all 9; lightweight uses Correctness + Adversarial + Editor + one context-dependent persona (see "Process: Lightweight Mode" for selection criteria).
+The persona documents are in `personas/`. Full mode uses all 9; lightweight uses Correctness + Adversarial + Editor + Principles + one context-dependent persona (see "Process: Lightweight Mode" for selection criteria).
 
 | File | Focus |
 |------|-------|
