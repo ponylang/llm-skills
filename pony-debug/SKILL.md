@@ -20,6 +20,11 @@ Start by vetting the claim — a filed issue, or a problem you noticed yourself.
 
 This protocol is for non-trivial debugging — cases where you don't know the cause, or where your first guess could be wrong. If the cause is immediately obvious and verifiable in one step (a typo, a missing import), just fix it.
 
+Match the artifact weight to the bug:
+
+- **Straightforward deterministic bugs**: Reproduce the failure, verify the cause with measurements (not code reading alone), trace where the cause reaches (Checkpoint 6), and pick the fix site (Checkpoint 7). Checkpoint 4's formal belief catalog and Checkpoint 5's cumulative logbook are optional unless your first hypothesis fails or you stall.
+- **Intermittent, concurrency, runtime, FFI, or multi-factor bugs**: Run the full protocol with written artifacts at every checkpoint, including Checkpoint 4's belief catalog and Checkpoint 5's cumulative logbook.
+
 When the work started from a bug report and you plan the fix before writing it, checkpoints 1 through 7 come first. A plan built from the report has already set the scope at the reported symptom, and every check after that argues against a plan that is already settled.
 
 ## Protocol
@@ -62,7 +67,7 @@ Sources of these beliefs, roughly ordered by how costly they are to question:
 
 State each belief, its source, its scope, and what it rules out. Check whether a measurement's collection method and context support the interpretation. Preserve the raw evidence when an interpretation changes. Uncertainty about a measurement does not justify discarding a language guarantee. This list is the ground for checkpoint 5's investigation loop — the reference point for checking whether a hypothesis contradicts a guarantee or an established observation.
 
-**Artifact**: Guarantees, contracts, observations, and interpretations, each with its source, scope, and what it rules out; unresolved assumptions stated explicitly.
+**Artifact**: Guarantees, contracts, observations, and interpretations, each with its source, scope, and what it rules out; unresolved assumptions stated explicitly. (Required for intermittent, concurrency, runtime, FFI, or multi-iteration bugs; optional for straightforward deterministic bugs.)
 
 ### Checkpoint 5: Investigation loop
 
@@ -80,7 +85,7 @@ This is the core of debugging. It's an OODA loop — observe, orient, decide, ac
 
 Then loop. Each iteration should narrow the space — ruling out possibilities, supporting parts of the causal chain, surfacing new information. Keep going until your hypothesis accounts for all established relevant observations.
 
-**Artifact — debugging logbook**: Maintain a single cumulative document across iterations, retaining checkpoint 4's sources and distinctions between observations and interpretations. Each entry records the hypothesis, the prediction, the experiment, the outcome with its source and context, and the decision — refine, replace, or investigate a measurement assumption. Record the resulting hypothesis or the assumption and measurement to investigate next. Record unresolved assumptions and changes to interpretations without rewriting raw evidence. Read it top to bottom: you narrow the hypothesis with each supported prediction, change direction when an established observation contradicts it, or verify a measurement assumption before deciding. Without accumulation, per-iteration notes are disconnected snapshots.
+**Artifact — debugging logbook** (required for intermittent, concurrency, runtime, FFI, or multi-iteration bugs; optional when a straightforward deterministic bug is confirmed in one measurement): Maintain a single cumulative document across iterations, retaining checkpoint 4's sources and distinctions between observations and interpretations. Each entry records the hypothesis, the prediction, the experiment, the outcome with its source and context, and the decision — refine, replace, or investigate a measurement assumption. Record the resulting hypothesis or the assumption and measurement to investigate next. Record unresolved assumptions and changes to interpretations without rewriting raw evidence. Read it top to bottom: you narrow the hypothesis with each supported prediction, change direction when an established observation contradicts it, or verify a measurement assumption before deciding. Without accumulation, per-iteration notes are disconnected snapshots.
 
 **When the symptom is nondeterministic**: Use the observed differences to choose alternatives to investigate. Scheduling, input variation, resource limits, environment differences, and code logic are possible causes; intermittency alone does not establish any of them. Compare failing and successful runs, then measure what would distinguish the plausible explanations. Code paths that look equivalent may still execute with different state or timing.
 
