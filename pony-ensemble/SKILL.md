@@ -6,7 +6,7 @@ disable-model-invocation: false
 
 # Ensemble Workflow
 
-Produce higher-confidence outputs through decorrelated reasoning paths. Multiple agents work the same problem with slightly different attention focuses, then a synthesizer integrates their reviewed outputs. Small differences in focus cascade through the reasoning chain, producing meaningfully different outputs that cover more of the solution space than any single attempt.
+Produce higher-confidence outputs through decorrelated reasoning paths. Multiple agents work the same problem with slightly different attention focuses, then a synthesizer integrates their outputs. Small differences in focus cascade through the reasoning chain, producing meaningfully different outputs that cover more of the solution space than any single attempt.
 
 ## Process
 
@@ -15,7 +15,7 @@ Produce higher-confidence outputs through decorrelated reasoning paths. Multiple
    - The task description
    - An attention focus — a short directive that shifts where the agent goes deeper (e.g., "pay particular attention to security implications"). This is a spotlight, not blinders — the agent still covers everything
    - The agent output format (below)
-   - Instructions to run a reviewer loop before returning — a reviewer checks the agent's output for quality and coherence before it goes to the orchestrator
+   - Instructions to self-check coherence, completeness, and evidence quality before returning
    - Instructions that this is an ensemble agent — return output and any local file paths to the orchestrator. Do not take external actions (publishing to GitHub Discussions, creating PRs, pushing branches, etc.)
 2. Triage agent outputs before synthesis. Read each agent's output and check:
    - Did the agent address the actual task, or did its attention focus pull it off-topic?
@@ -23,8 +23,7 @@ Produce higher-confidence outputs through decorrelated reasoning paths. Multiple
    - Are the outputs answering the same question, or did one interpret the task differently?
    If an agent went off-topic or answered the wrong question, either re-prompt it with clarification or exclude its output and note why for the synthesizer. Don't forward garbage to synthesis and hope it sorts itself out.
 3. Pass triaged agent outputs to a synthesis agent loaded with `pony-synthesize`
-4. Reviewer loop on the synthesis
-5. Present to the human
+4. Present to the human (confirming no triaged findings were silently dropped)
 
 ### Don't edit the artifact mid-round
 

@@ -69,7 +69,7 @@ The pony-synthesize skill's output format is not a natural fit for documentation
    - Instructions to read all changed files in full (not just diffs), plus supporting files needed for context.
    - Relevant gathered context from step 2, distributed to the personas that consume it (e.g. source code for Accuracy; related docs or style guides for Consistency or Principles when they run).
    - The shared persona output format (below), including the evidence file path and instructions to write detailed evidence to that file and return a summary.
-   - Instructions to run a reviewer loop before returning — the reviewer checks the persona's analysis for coherence, completeness, and evidence quality, not the documentation a second time.
+   - Instructions to self-check coherence, completeness, and evidence quality before returning.
    - Instructions that a change whose scope is wrong is itself a finding, in either direction. Too small: the persona sees something the change should have covered — another page the same problem reaches, another place the convention being introduced belongs. Too large: it sees something in the change that no justification ties to the rest. Ask whether one reason accounts for everything the change does, and whether anything it should account for is missing. Don't withhold either kind because of where it sits in the diff. Everyone who looks at a change is responsible for whether its scope is right; no single step owns that.
    - Instructions that this is an ensemble agent — return findings to the orchestrator, don't take external actions.
 
@@ -79,9 +79,7 @@ The pony-synthesize skill's output format is not a natural fit for documentation
 
 6. **Pass triaged persona summaries to a synthesis agent** loaded with `pony-synthesize`, plus the pony-docs-review-specific synthesis focus (below). Provide the paths to each persona's evidence file so the synthesizer can dig in when needed. Instruct the synthesizer to produce its output in the final review format (below) rather than the generic synthesizer format. If this is a re-review (iterative mode), include the full review history: for each prior round, what was found, what was fixed, what was parked. The synthesizer uses this to verify fixes were addressed, avoid re-flagging parked items, and detect convergence failures.
 
-7. **Reviewer loop on the synthesis** — the reviewer verifies that no persona findings were dropped, severity changes from individual findings are justified, and cross-persona patterns were correctly identified.
-
-8. **Present the consolidated review.**
+7. **Present the consolidated review** after confirming no triaged persona findings were silently dropped.
 
 ## Iterative Workflow (Full Mode, Integrated)
 
@@ -175,7 +173,7 @@ Pick whichever is most relevant to the change. If multiple conditions apply, pic
    - Instructions to read all changed files in full (not just diffs), plus supporting files needed for context.
    - Relevant gathered context from step 2, distributed to the personas that consume it (e.g. source code for Accuracy, style guides for Principles, and related docs for Consistency when it runs).
    - The shared persona output format (below), including the evidence file path and instructions to write detailed evidence to that file and return a summary.
-   - Instructions to run a reviewer loop before returning — the reviewer checks the persona's analysis for coherence, completeness, and evidence quality, not the documentation a second time.
+   - Instructions to self-check coherence, completeness, and evidence quality before returning.
    - Instructions that a change whose scope is wrong is itself a finding, in either direction. Too small: the persona sees something the change should have covered — another page the same problem reaches, another place the convention being introduced belongs. Too large: it sees something in the change that no justification ties to the rest. Ask whether one reason accounts for everything the change does, and whether anything it should account for is missing. Don't withhold either kind because of where it sits in the diff. Everyone who looks at a change is responsible for whether its scope is right; no single step owns that.
    - Instructions that this is an ensemble agent — return findings to the orchestrator, don't take external actions.
 
@@ -187,9 +185,7 @@ Pick whichever is most relevant to the change. If multiple conditions apply, pic
 
 6. **Pass triaged persona summaries to a synthesis agent** loaded with `pony-synthesize`, plus the lightweight synthesis focus (below). Provide the paths to each persona's evidence file so the synthesizer can dig in when needed. Instruct the synthesizer to produce its output in the final review format (below) rather than the generic synthesizer format — same override as full mode.
 
-7. **Reviewer loop on the synthesis** — same checks as full mode: verify no persona findings were dropped, severity changes from individual findings are justified, and cross-persona patterns were correctly identified.
-
-8. **Present the consolidated review** in the same output format as full mode.
+7. **Present the consolidated review** in the same output format as full mode, after confirming no triaged persona findings were silently dropped.
 
 ### Finding Triage (Lightweight, Integrated)
 
