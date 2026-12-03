@@ -64,19 +64,19 @@ It costs one pass over a list you already wrote, at the one moment when the answ
 
 Run this after the current PR is open, as its own closing phase — not while the main work is in flight. It is not a side quest. (If a suspected issue turns out to be part of the current change after all, it stops being one and folds into that work instead — though normally you caught that when you found the cause.)
 
-Lock down each suspected issue. Default to the lightweight path; escalate when one is bigger than it looked.
+Lock down each suspected issue. Default to direct verification; escalate when one is bigger or more subtle than it looked.
 
-1. **Establish that it is real.** Spawn a fresh-context agent. Give it the suspected issue — the observation, the location, your hypothesis — and have it read the actual code and judge from evidence rather than argument. For a behavioral bug that means reproducing it: load `pony-debug` and work the protocol until the failure happens in front of you. If the suspected issue came from a review persona, you already have its evidence: confirm it still holds and build on it, rather than re-deriving the finding from scratch. Outcomes:
+1. **Verify from evidence.** Read the actual code and judge from evidence rather than argument. For a behavioral bug, reproduce the failure when you can (or verify the code path directly and note what you did not run). If the suspected issue came from a review persona, confirm its evidence still holds rather than re-deriving the finding from scratch. Spawn a fresh-context agent only when the claim is subtle or contested. Outcomes:
    - **Confirmed** — it is real. Continue.
    - **Not a problem** — discard it and record why. This is a real outcome, not a failure. It is the wrong issue caught before it ships.
    - **Needs more information** — dig until you can confirm or discard.
-2. **Debug it.** Carry on through `pony-debug`, as far as the fix, without writing one. That gives you the cause and every place it reaches. A premature issue describes one symptom; this is what finds the whole shape, and it is what stops issues from missing points.
+2. **Establish cause and reach.** Trace the cause and check where else it applies so the issue does not describe only one symptom. Load `pony-debug` when the cause or reach is not clear from direct inspection or reproduction.
 3. **Check for duplicates.** Search the existing issues so you do not file one that is already there.
 4. **Draft the issue.** Follow the project's issue conventions. Keep the body about the problem itself — the symptom, where it lives, the evidence, the scope — not about the review or how the issue came to be filed. Set whatever issue type or labels the project uses.
-5. **Review the draft.** A fresh-context reviewer checks that the claim holds, the scope is right, and nothing is missing. This is the direct fix for issues that miss points.
+5. **Review the draft.** Self-check that the claim holds, the scope is right, and nothing is missing. Spawn a fresh-context reviewer only when the issue is complex or high-stakes.
 6. **File it.**
 
-**Escalate** from the lightweight path to a heavier review when a suspected issue turns out to be a pattern across the codebase or a design problem rather than a single bug — load `pony-code-review` for code, `pony-software-design` for a design problem.
+**Escalate** to a heavier review when a suspected issue turns out to be a pattern across the codebase or a design problem rather than a single bug — load `pony-code-review` for code, `pony-software-design` for a design problem.
 
 If vetting a suspected issue surfaces a question that is the human's to decide — a design call, an ambiguous tradeoff — it stops being a suspected issue and becomes a parked item for the human, rather than being forced into an issue.
 
