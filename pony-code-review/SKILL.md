@@ -60,7 +60,7 @@ Use the [design priorities](../pony-code-principles/SKILL.md#design-priorities) 
 
 1. **Identify the review target.** PR URL, branch name, or local changes. If not specified, ask. Resolve the target into concrete instructions for agents: the base branch to diff against, the git diff command or `gh pr diff` command to run, and any design doc or issue URLs for context.
 
-2. **Build and run tests once.** Capture the build output and test results. These results are provided to persona agents that need them — no agent runs tests itself. If the build fails or tests fail, proceed with the review anyway — provide the failure output to all personas and note whether the failure is pre-existing or introduced by the change.
+2. **Build and run tests once before Round 1.** Capture the build output and test results and pass them to the persona agents that need them — no agent runs tests itself. If the build fails or tests fail, proceed with the review anyway — provide the failure output to all personas and note whether the failure is pre-existing or introduced by the change. On intermediate re-review rounds after fixes, skip rebuilding and re-running tests; reviewers read the updated code directly, and you run build, tests, and lint once after the loop converges (see "Loop Termination").
 
 3. **Create a temporary directory for evidence files.** Use `~/tmp/code-review-<timestamp>/`, where `<timestamp>` is seconds-precision (e.g., `2026-06-05-143052`). Pick a concrete path up front — substitute a real timestamp for `<timestamp>` and reuse that literal path verbatim in every subsequent step. Each shell command runs in a fresh process, so don't try to recompute the path. Each persona will write its detailed evidence to a file in this directory. Generate the file path for each persona (e.g., `correctness-evidence.md`) and pass it in the prompt.
 
@@ -100,7 +100,15 @@ The implementer categorizes each finding. Every finding must be categorized — 
 
 ### Re-review After Fixes
 
-After fixing the "fix" items, pony-code-review runs again with two key rules:
+After fixing the "fix" items, scale the next step to what the fixes changed instead of always rerunning all 9 personas and tests:
+
+- **Wording, formatting, comment, or rename-only fixes** (no logic or structural change): skip re-review and proceed to Loop Termination.
+- **Localized fixes** (bounded logic, edge-case, or test fixes that do not change APIs, data structures, or module boundaries): run one `lightweight` pass (5 personas, single pass, passing the full review history below to synthesis). Escalate back to `full` only if finding density or a structural defect appears.
+- **Structural or boundary fixes** (changes to APIs, data structures, cross-module control flow, or ownership boundaries): run a `full` 9-persona re-review.
+
+Do not rebuild or re-run the test suite between intermediate review rounds; defer the final build, test, and lint run until Loop Termination.
+
+Every re-review round (lightweight or full) follows two key rules:
 
 - **Personas run ignorant.** No knowledge of the prior review. Fresh eyes on all the code, including the fixes. This prevents tunnel-vision on whether prior findings were addressed and ensures the fixes themselves get the same scrutiny as any other code.
 - **Synthesis knows the full review history.** The orchestrator passes the complete review history to the synthesis step — not just the immediately prior round, but all prior rounds. Include the findings, fixes, and parked items from each round. For wording changes, include the reason for the edit. The synthesizer uses this to verify fixes were actually addressed (not just differently broken), avoid re-flagging parked items that the human hasn't ruled on yet, detect whether a fix introduced a new problem that the ignorant personas caught independently, and detect convergence failures (see below).
@@ -121,7 +129,11 @@ The structural question should be specific: name the data structure or abstracti
 
 ### Loop Termination
 
-The loop ends when no findings remain except parked and out-of-scope items (the out-of-scope findings are held as suspected issues to vet after the PR, not filed now — see the triage above). At that point, open the PR with the parked items listed in the PR description or as a PR comment so the human can weigh in — never in commit messages. Commit messages are for change rationale only; parked items are transient review artifacts that don't belong in git history. If the human's direction on parked items requires changes, make them and run a final pony-code-review pass to confirm.
+The loop ends when no findings remain except parked and out-of-scope items (or when the remaining fixes are wording, formatting, comment, or rename-only). Out-of-scope findings are held as suspected issues to vet after the PR, not filed now — see the triage above.
+
+Run build, tests, and lint once after the loop ends to verify the final state. If that run fails, fix the failure: a trivial or test-only fix needs no additional review; a non-trivial logic fix gets one `lightweight` pass on the fix, followed by a final build and test check.
+
+Once verification passes, open the PR with the parked items listed in the PR description or as a PR comment so the human can weigh in — never in commit messages. Commit messages are for change rationale only; parked items are transient review artifacts that don't belong in git history. If the human's direction on parked items requires changes, make them and run a pass scaled to what changed (using the rules under "Re-review After Fixes") plus a final build and test check.
 
 ## Process: Lightweight Mode
 
@@ -161,7 +173,7 @@ Pick whichever is most relevant to the change. If multiple conditions apply, pic
 
 1. **Identify the review target.** Same as full mode — PR URL, branch name, or local changes. Resolve into concrete diff instructions for agents.
 
-2. **Build and run tests once.** Same as full mode — capture output, proceed with review even if build or tests fail.
+2. **Build and run tests once.** For an initial or standalone lightweight review, capture build and test output before spawning personas (proceed even if build or tests fail), then re-run once after applying fixes. When lightweight runs as an intermediate re-review round inside a full-mode loop, skip rebuilding and re-running tests until Loop Termination.
 
 3. **Create a temporary directory for evidence files.** Use `~/tmp/code-review-<timestamp>/`. Same convention as full mode.
 
