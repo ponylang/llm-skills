@@ -1,32 +1,31 @@
 ---
 name: pony-docs-review
-description: Ensemble documentation review with specialized reviewer personas. Has full (9-persona) and lightweight (4-persona) modes. Load when reviewing documentation-only changes where code-focused personas don't apply.
+description: Ensemble documentation review with specialized reviewer personas. Has full (9-persona) and lightweight (5-persona) modes. Load when reviewing documentation-only changes where code-focused personas don't apply.
 disable-model-invocation: false
 ---
 
 # Documentation Review
 
-Ensemble documentation review that synthesizes findings from specialized reviewer personas. Has two modes: full (9 personas, iterative re-review) and lightweight (4 personas, single pass). Not for one-line typo fixes or trivial formatting changes — for those, a lightweight self-review is sufficient.
+Ensemble documentation review that synthesizes findings from specialized reviewer personas. Has two modes: full (9 personas, iterative re-review) and lightweight (5 personas, single pass). Not for one-line typo fixes or trivial formatting changes — for those, a lightweight self-review is sufficient.
 
 ## Mode Selection
 
-The skill has two modes: **full** and **lightweight**. The orchestrator selects the appropriate mode based on the criteria below and proceeds. Report the mode choice when presenting results — the human can request full mode if lightweight was used and they want deeper coverage.
+The skill has two modes: **full** and **lightweight**. The orchestrator selects the appropriate mode based on the triggers below and proceeds. Report the mode choice when presenting results — the human can request full mode if lightweight was used and they want deeper coverage. If the caller or issue assigns a review mode or tier, treat it as a floor: never downgrade below it, and upgrade to **full** if any full-mode trigger applies.
 
-**Full mode** is the default. Use it when:
+Use **full mode** when any of these triggers applies:
 
-- The change has non-obvious scope — a new tutorial section, a restructured reference guide, multi-page content changes
-- The change touches multiple documentation areas or crosses topic boundaries
-- "Is the content right?" is genuinely uncertain — new technical content, changed API descriptions
-- The change is large enough that a single review pass might miss interactions between sections
+- The change introduces a new tutorial section, restructures a reference guide, or rewrites architecture documentation across multiple topic areas
+- "Is the content right?" is genuinely uncertain — new technical content or changed public API descriptions
+- The change creates cross-topic interactions large enough that a single pass might miss contradictions between sections
 
-**Lightweight mode** is for small, bounded documentation changes:
+Use **lightweight mode** when none of the full-mode triggers apply — bounded documentation changes with clear scope:
 
 - Fixing factual errors in a well-understood area
 - Small additions to existing pages following established patterns
 - Updating documentation to reflect a code change that's already reviewed
-- Single-page changes with clear scope
+- Single-page changes or bounded mechanical updates across multiple files (such as updating cross-references or renaming a convention)
 
-When in doubt, use full mode. Lightweight is appropriate when the change is clearly bounded — the orchestrator should be able to state what makes it bounded and why fewer personas are sufficient.
+When no full-mode trigger hits, prefer **lightweight** and rely on its escalation check (high finding density or a structural defect) rather than defaulting to full mode. The orchestrator should state why the change is bounded and which context-dependent persona it picked.
 
 Note: the pony-code-review skill follows a similar mode-selection pattern but with code-specific criteria and a different persona roster. Pony-docs-review and pony-code-review are separate skills for separate concerns — documentation review and code review have different failure modes, different severity calibration, and different reviewer lenses.
 
@@ -40,7 +39,7 @@ These modes apply to both full and lightweight:
 
 ## Relationship to Ensemble Workflow
 
-Use the ensemble workflow with documentation-review-specific customizations. Load `pony-ensemble` for the mechanical process. This skill replaces the generic attention focuses with documentation review personas (9 for full mode, 4 for lightweight) and replaces the generic agent output format with the review-specific format defined below.
+Use the ensemble workflow with documentation-review-specific customizations. Load `pony-ensemble` for the mechanical process. This skill replaces the generic attention focuses with documentation review personas (9 for full mode, 5 for lightweight) and replaces the generic agent output format with the review-specific format defined below.
 
 The ensemble protocol requires an adversarial focus when reviewing fixes. Pony-docs-review does not have a dedicated adversarial persona because documentation "fixes" (correcting factual errors, filling gaps) don't have the same failure mode as code fixes — there's no analog to "the bug still occurs despite the fix." When a pony-docs-review targets a documentation fix, the Accuracy persona naturally covers the adversarial concern: verifying that the corrected information is actually correct and that the fix doesn't introduce new inaccuracies. This satisfies the ensemble protocol's "fix reviews require an adversarial focus" requirement — no additional adversarial agent is needed. The orchestrator should note this in the Accuracy persona's prompt when the review target is a fix.
 
@@ -121,35 +120,37 @@ The loop ends when no findings remain except parked and out-of-scope items (the 
 
 ## Process: Lightweight Mode
 
-Lightweight mode runs 4 personas in a single pass with no iterative re-review. Load `pony-ensemble` for the mechanical process.
+Lightweight mode runs 5 personas in a single pass with no iterative re-review. Load `pony-ensemble` for the mechanical process.
 
 ### Personas
 
-**Core trio (always run):**
+**Core four (always run):**
 
 | File | Focus |
 |------|-------|
 | `accuracy.md` | Technical correctness — cross-references claims against source code |
 | `completeness.md` | Coverage gaps — missing prerequisites, skipped steps, unstated assumptions |
 | `editor.md` | Prose that breaks the rulebooks — plainness, coined jargon, anthropomorphizing, flourish standing in for the fact — and leaked-artifact sweep |
+| `principles.md` | Systematic check against documentation conventions and principles |
 
-Editor runs on every lightweight review. Documentation is prose end to end, so even a one-page change can carry prose that breaks the rulebooks, and no other lightweight persona reviews against them. It groups a page's small tightenings into one finding, so the review gets one entry rather than a list.
+Editor runs on every lightweight review. Documentation is prose end to end, so even a small change can carry prose that breaks the rulebooks, and no other lightweight persona reviews against them. It groups a page's small tightenings into one finding, so the review gets one entry rather than a list.
+
+Principles runs on every lightweight review so bounded documentation changes still get a systematic audit against the project's governing principles without requiring a separate pre-PR principle review pass.
 
 **Context-dependent slot (pick 1):**
 
 | When | Pick |
 |------|------|
 | Tutorial, getting-started, or guide content | `reader-experience.md` |
-| Reference documentation or API docs | `consistency.md` |
-| Large document or multi-page change | `structure.md` |
-| Established style guide applies | `principles.md` |
+| Reference documentation, API docs, or cross-file updates | `consistency.md` |
+| Large document or reorganized sections | `structure.md` |
 
-Pick whichever is most relevant to the change. If multiple conditions apply, pick the most relevant one. If the reason for picking a particular persona is a change characteristic that also appears in the full-mode selection criteria, that's a signal the change warrants full mode — don't use the persona pick to compensate for a wrong mode selection. If none of the conditions clearly apply, the change may be simple enough to skip pony-docs-review and rely on a lightweight self-review alone.
+Pick whichever is most relevant to the change. If multiple conditions apply, pick the most relevant one. If the reason for picking a particular persona is a change characteristic that also appears in the full-mode triggers, that's a signal the change warrants full mode — don't use the persona pick to compensate for a wrong mode selection. If none of the conditions clearly apply, the change may be simple enough to skip pony-docs-review and rely on a lightweight self-review alone.
 
 **Not included in lightweight:**
 
 - **Clarity** — the prose rulebooks are not lost with it: Editor carries `pony-prose` and reviews every line, and Completeness flags a term or a prerequisite the documentation never states. What a lightweight review gives up is the dedicated audience-fit pass. This is about what the persona is worth on a small change, not about what its findings rank — a clarity finding is a defect and gets fixed like any other.
-- **Wildcard** — the wildcard's value scales with change complexity and the number of other personas whose territory it needs to look beyond. With only 4 focused personas on a small change, there's insufficient covered territory for the wildcard to add meaningful signal.
+- **Wildcard** — the wildcard's value scales with change complexity and the number of other personas whose territory it needs to look beyond. With 5 focused personas on a bounded change, there's insufficient covered territory for the wildcard to add meaningful signal.
 
 ### Steps
 
@@ -159,14 +160,14 @@ Pick whichever is most relevant to the change. If multiple conditions apply, pic
 
 3. **Create a temporary directory for evidence files.** Use `~/tmp/pony-docs-review-<timestamp>/`. Same convention as full mode.
 
-4. **Spawn 4 persona agents in parallel**, each as a fresh-context sub-agent using `claude-opus-4-6` if the session uses an Anthropic model, otherwise your most capable available model. When the change touches a project's `AGENTS.md` or `CLAUDE.md`, tell every persona so, scoped to that file: it is loaded into every agent on every task, `pony-agents-md` is its rulebook and is subtractive by design, and findings that would add to it — a coverage gap, a thin section, a rough read — are out of scope. What belongs in it is established by the calibration run `pony-agents-md` describes, not by reading it. Each agent's prompt includes:
+4. **Spawn 5 persona agents in parallel**, each as a fresh-context sub-agent using `claude-opus-4-6` if the session uses an Anthropic model, otherwise your most capable available model. When the change touches a project's `AGENTS.md` or `CLAUDE.md`, tell every persona so, scoped to that file: it is loaded into every agent on every task, `pony-agents-md` is its rulebook and is subtractive by design, and findings that would add to it — a coverage gap, a thin section, a rough read — are out of scope. What belongs in it is established by the calibration run `pony-agents-md` describes, not by reading it. Each agent's prompt includes:
 
    - The persona document, read from the corresponding file in `personas/`. When a persona's context loading references an external skill, read that skill's content and include it in the agent prompt.
    - The documentation principles: read `references/principles.md` (alongside this skill) and include its content in the agent prompt, the same way referenced skills are injected above. Also instruct the agent to read the project AGENTS.md if one exists (not all projects have one; if absent, note it and proceed) and to follow its conventions, including loading any skills it references.
    - **For the Editor persona specifically:** its rulebooks must be injected in full or it has no standard to review against — `pony-prose` always, plus the form skill for each kind of prose the change touches: `pony-library-readme` or `pony-examples-readme` for READMEs, `pony-release-notes` for release notes and CHANGELOG entries, `pony-agents-md` for the project's `AGENTS.md` or `CLAUDE.md`.
    - The review target: base branch, diff command, PR URL, and any related issue/discussion URLs.
    - Instructions to read all changed files in full (not just diffs), plus supporting files needed for context.
-   - Relevant gathered context from step 2, distributed to the personas that consume it (e.g. source code for Accuracy; related docs or style guides for Consistency or Principles when they run).
+   - Relevant gathered context from step 2, distributed to the personas that consume it (e.g. source code for Accuracy, style guides for Principles, and related docs for Consistency when it runs).
    - The shared persona output format (below), including the evidence file path and instructions to write detailed evidence to that file and return a summary.
    - Instructions to run a reviewer loop before returning — the reviewer checks the persona's analysis for coherence, completeness, and evidence quality, not the documentation a second time.
    - Instructions that a change whose scope is wrong is itself a finding, in either direction. Too small: the persona sees something the change should have covered — another page the same problem reaches, another place the convention being introduced belongs. Too large: it sees something in the change that no justification ties to the rest. Ask whether one reason accounts for everything the change does, and whether anything it should account for is missing. Don't withhold either kind because of where it sits in the diff. Everyone who looks at a change is responsible for whether its scope is right; no single step owns that.
@@ -220,9 +221,10 @@ The synthesizer should pay special attention to:
 - **Accuracy findings the completeness reviewer missed**: These are high-value — the content was there but wrong.
 - **Cross-persona corroboration**: When multiple personas independently flag the same issue from different angles, that's high confidence.
 - **Context-dependent persona alignment**: When the context-dependent persona's findings align with Accuracy or Completeness findings, those are the highest-priority items.
+- **Principle violations others missed**: Findings from the Principles persona that no other persona noticed represent systematic blind spots.
 - **Editor findings**: Every one names a broken rule, so every one is a defect and none is a suggestion. Never downgrade one into style.
 - **Pre-existing issues**: Same as full mode — never silently discard them. Flag as pre-existing for triage; the implementer asks whether the change should have covered them before concluding out-of-scope.
-- **Finding density signal**: If the personas collectively produce more findings than expected for the change size, note this explicitly. A high density of findings on a small change suggests the change is more complex than it appeared and may warrant full mode. This is the synthesizer's primary escalation signal.
+- **Finding density signal**: If the 5 personas collectively produce more findings than expected for the change size, note this explicitly. A high density of findings on a small change suggests the change is more complex than it appeared and may warrant full mode. This is the synthesizer's primary escalation signal.
 - **When digging deeper**: Same as full mode — summaries by default, evidence files when needed.
 
 ## Severity Calibration
@@ -281,7 +283,7 @@ Confidence calibration: **High** = verified by reading source code, checking cro
 
 ## Personas
 
-The persona documents are in `personas/`. Full mode uses all 9; lightweight uses Accuracy + Completeness + Editor + one context-dependent persona (see "Process: Lightweight Mode" for selection criteria).
+The persona documents are in `personas/`. Full mode uses all 9; lightweight uses Accuracy + Completeness + Editor + Principles + one context-dependent persona (see "Process: Lightweight Mode" for selection criteria).
 
 | File | Focus |
 |------|-------|
