@@ -5,6 +5,7 @@ are grouped by date (UTC) with newest first.
 
 ## 2026-12-03
 
+- CHANGED: Simplify pony-software-design and pony-test-design ensembles and docs ([PR #98](https://github.com/ponylang/llm-skills/pull/98))
 - CHANGED: Remove out-of-tree file move instruction from pony-agents-md ([PR #96](https://github.com/ponylang/llm-skills/pull/96))
 - CHANGED: Remove pinned claude-opus-4-6 model from review and calibration skills ([PR #95](https://github.com/ponylang/llm-skills/pull/95))
 - CHANGED: Scale full-mode re-reviews to fix size and defer retesting to loop end ([PR #94](https://github.com/ponylang/llm-skills/pull/94))
