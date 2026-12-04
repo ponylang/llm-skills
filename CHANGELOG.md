@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file. Entries
 are grouped by date (UTC) with newest first.
 
+## 2026-12-04
+
+- CHANGED: Insert manual CHANGELOG and release notes entries at the top ([PR #103](https://github.com/ponylang/llm-skills/pull/103))
+
 ## 2026-12-03
 
 - CHANGED: Track conservative rejections of valid programs in pony-vet-suspected-issues ([PR #102](https://github.com/ponylang/llm-skills/pull/102))
