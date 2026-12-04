@@ -34,8 +34,8 @@ Classify each change by what a user will experience. Internal changes such as CI
 
 **Multi-type PRs**: When a PR spans multiple types (e.g., both Added and Changed), you can apply multiple changelog labels. The automation will create entries in each relevant CHANGELOG section, but all entries will use the PR title as the description. If the PR title works as a description for all change types, multiple labels are fine. If each change type needs its own description, handle it manually instead:
 1. Open the PR first to get a PR number.
-2. Update `CHANGELOG.md` directly, adding a line to each relevant section under `[unreleased]`. Each line should be the best short description for that specific change (not necessarily the PR title), formatted as `- Description ([PR #N](url))`. A single PR can have multiple entries in the same section (e.g., multiple Changed lines) if there are multiple distinct breaking changes.
-3. Append the release notes directly to `.release-notes/next-release.md` — one `## Title` section per change type.
+2. Update `CHANGELOG.md` directly. Insert each new line at the top of its section under `[unreleased]` to avoid merge conflicts, because CI appends automated entries at the bottom. Each line should be the best short description for that specific change (not necessarily the PR title), formatted as `- Description ([PR #N](url))`. A single PR can have multiple entries in the same section (e.g., multiple Changed lines) if there are multiple distinct breaking changes.
+3. Add the release notes directly to `.release-notes/next-release.md` — one `## Title` section per change type. Insert the new sections at the top of the file to avoid merge conflicts, because CI appends automated release notes at the bottom.
 4. Do NOT create an individual `.release-notes/*.md` file for manually-handled multi-type PRs.
 5. Do NOT apply a `changelog` label — labels and manual CHANGELOG/next-release.md edits are mutually exclusive.
 
