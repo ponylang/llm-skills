@@ -363,13 +363,13 @@ If auto-detection fails, ponyc tells you which paths it searched and asks you to
 
 ## Supported Targets
 
-These targets are tested in ponyc’s CI and have step-by-step setup guides:
+These targets have step-by-step setup guides:
 
 - [RISC-V 64-bit Linux (glibc)](https://www.ponylang.io/use/cross-compilation/riscv64-linux/index.md)
 - [ARM Linux (glibc, soft-float)](https://www.ponylang.io/use/cross-compilation/arm-linux/index.md)
 - [ARM Linux (glibc, hard-float)](https://www.ponylang.io/use/cross-compilation/armhf-linux/index.md)
 
-Other Linux targets may work with the appropriate triple, sysroot, and runtime build, but these three are the ones we actively test.
+ponyc’s CI tests RISC-V 64-bit Linux. It tests no other cross-compilation target. 32-bit ARM is a best-effort target: CI doesn’t test it, but we build and test it periodically on real hardware. Other Linux targets may work with the appropriate triple, sysroot, and runtime build.
 
 ## Verifying with QEMU
 
@@ -1907,7 +1907,7 @@ The `-cpu` flag tells QEMU which CPU to emulate, and `-L` points to the target�
 
 # RISC-V 64-bit Linux
 
-This guide covers cross-compiling Pony programs from an x86-64 Linux host to RISC-V 64-bit Linux (glibc). These are the same steps ponyc’s CI uses to test RISC-V support.
+This guide covers cross-compiling Pony programs from an x86-64 Linux host to RISC-V 64-bit Linux (glibc). ponyc’s CI tests RISC-V support by cross-compiling the standard library tests and running them under QEMU, except the `net` package tests.
 
 ## Install the Cross-Toolchain
 
