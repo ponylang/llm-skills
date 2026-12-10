@@ -2,14 +2,29 @@
 
 It's good to hear that you want to contribute to Pony LLM Skills!
 
-There are a number of ways to contribute. As this document is a little long, feel free to jump to the section that applies to you currently:
+One of the best ways to contribute to Pony is to write your own Pony tools and libraries and help grow the community. See the [Use](https://www.ponylang.io/use/) section of the Pony website for tools that support building with Pony.
 
+If you want to contribute to this repository directly, jump to the section that applies to you:
+
+* [AI-assisted contributions](#ai-assisted-contributions)
 * [Discussions and issues](#discussions-and-issues)
 * [Bug report](#bug-report)
 * [Improving an existing skill](#improving-an-existing-skill)
 * [Proposing a new skill](#proposing-a-new-skill)
 * [How to contribute](#how-to-contribute)
 * [Pull request](#pull-request)
+
+## AI-assisted contributions
+
+We appreciate contributions, whatever the source. Many of us use AI tools ourselves.
+
+If you are using AI tools to help contribute, the most useful thing you can give us is a good discussion or a well-researched, triaged issue, and leave the implementation to us. Verify your claims and reproductions yourself before posting rather than pasting unverified AI output.
+
+You are still welcome to open pull requests. If you want Pony-specific reference material for your AI tools, we publish a set of skills at [ponylang/llm-skills](https://github.com/ponylang/llm-skills) that includes language and library reference information.
+
+We ask that you disclose AI assistance when you open a PR. Whatever tools you used, you need to stand behind the code and be able to explain why your PR looks the way it does. Low-effort PRs will be closed, possibly without comment. Opening low-effort PRs more than once can get you banned.
+
+Given what AI agents can do now, the quality bar for getting changes merged is much higher than it used to be. We use agents as part of our review process, and those reviews find a lot of issues. That can be a humbling experience, even for experienced contributors. Don't let the volume of findings scare you off. We are happy to invest the time to work with motivated people on the [Pony Zulip](https://ponylang.zulipchat.com/). What we aren't interested in doing is teaching an agent.
 
 ## Discussions and issues
 
