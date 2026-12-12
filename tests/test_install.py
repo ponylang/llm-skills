@@ -12,7 +12,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILLS = {"claude": ".claude/skills", "codex": ".agents/skills"}
+SKILLS = {"claude": ".claude/skills", "codex": ".agents/skills",
+          "antigravity": ".agents/skills"}
 
 
 def write(path, data):
@@ -97,31 +98,61 @@ class InstallerTest(unittest.TestCase):
                  ((".claude",), (), ("claude",)),
                  ((".codex",), (), ("codex",)),
                  ((".agents",), (), ("codex",)),
+                 ((".gemini/antigravity-cli",), (), ("antigravity",)),
+                 ((".gemini",), (), ()),
                  ((".claude", ".codex"), (), ("claude", "codex")),
                  ((".codex",), ("--claude",), ("claude",)),
                  ((".claude",), ("--codex",), ("codex",)),
+                 ((".claude",), ("--antigravity",), ("antigravity",)),
                  ((), ("--claude", "--codex"), ("claude", "codex")))
         for index, (markers, flags, selected) in enumerate(cases):
             with self.subTest(markers=markers, flags=flags):
                 self.fresh_home(f"selection-{index}")
                 for marker in markers:
-                    (self.home / marker).mkdir()
+                    (self.home / marker).mkdir(parents=True)
+                before = snapshot(self.home)
                 self.cli(*flags)
                 if not selected:
-                    self.assertEqual(snapshot(self.home), {})
-                for name, destination in SKILLS.items():
+                    self.assertEqual(snapshot(self.home), before)
+                expected = {SKILLS[name] for name in selected}
+                for destination in set(SKILLS.values()):
                     manifest = self.home / destination / "one/SKILL.md"
-                    self.assertEqual(manifest.is_file(), name in selected)
+                    self.assertEqual(manifest.is_file(), destination in expected)
                 self.assertFalse(os.path.lexists(self.home / ".codex/skills"))
 
         self.fresh_home("file-markers")
-        for marker in (".claude", ".codex", ".agents"):
+        for marker in (".claude", ".codex", ".agents", ".gemini/antigravity-cli"):
             write(self.home / marker, b"regular file")
         before = snapshot(self.home)
         self.cli()
         self.cli("--claude", "--unknown-option", success=False)
-        self.assertIn("--uninstall", self.cli("--help"))
+        usage = self.cli("--help")
+        self.assertIn("--uninstall", usage)
+        self.assertIn("--antigravity", usage)
         self.assertEqual(snapshot(self.home), before)
+
+    def test_codex_and_antigravity_share_one_set_of_copies(self):
+        root = self.home / SKILLS["codex"]
+        heading = f"Codex and Antigravity ({root}):"
+        installed = root / "one/SKILL.md"
+        preview = self.preview_then_run("--codex", "--antigravity")
+        self.assertEqual(preview.count(heading), 1)
+        self.assertEqual(preview.count(f"-> {installed}"), 1)
+        self.assertEqual(installed.read_bytes(), b"one")
+        write(self.repo / "one/SKILL.md", b"one updated")
+        preview = self.preview_then_run("--antigravity")
+        self.assertEqual(preview.count(heading), 1)
+        self.assertIn(f"copy: {self.repo / 'one/SKILL.md'} -> {installed}", preview)
+        self.assertEqual(installed.read_bytes(), b"one updated")
+        preview = self.preview_then_run("--uninstall", "--codex", "--antigravity")
+        self.assertEqual(preview.count(heading), 1)
+        self.assertEqual(preview.count(f"remove: {installed}"), 1)
+        self.assertFalse(os.path.lexists(root / "one"))
+        self.cli("--codex")
+        preview = self.preview_then_run("--uninstall", "--antigravity")
+        self.assertIn(heading, preview)
+        self.assertIn(f"remove: {installed}", preview)
+        self.assertFalse(os.path.lexists(root / "one"))
 
     def test_only_tracked_working_tree_files_in_top_level_skills_are_copied(self):
         write(self.repo / "one/SKILL.md", b"unstaged edit")
