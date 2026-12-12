@@ -12,21 +12,51 @@ from pathlib import Path, PurePosixPath
 sys.dont_write_bytecode = True
 import install_state  # pylint: disable=wrong-import-position
 
-HARNESSES = {
-    "claude": ("Claude Code", (".claude",), Path(".claude/skills")),
-    "codex": ("Codex", (".codex", ".agents"), Path(".agents/skills")),
+# Keys are ownership scopes in the install database. "codex" names the shared
+# ~/.agents/skills directory; renaming it would orphan existing install records.
+SKILLS_DIRECTORIES = {
+    "claude": Path(".claude/skills"),
+    "codex": Path(".agents/skills"),
 }
+
+HARNESSES = {
+    "claude": ("Claude Code", (".claude",), "claude"),
+    "codex": ("Codex", (".codex", ".agents"), "codex"),
+    "antigravity": ("Antigravity", (".gemini/antigravity-cli",), "codex"),
+}
+
+
+def flag_list():
+    """Return the harness flags as an "a, b, or c" list."""
+    flags = [f"--{name}" for name in HARNESSES]
+    return ", ".join(flags[:-1]) + f", or {flags[-1]}"
+
+
+def sharing_harnesses(scope):
+    """Return the labels of every harness that uses the skills directory for `scope`."""
+    return [label for label, _, harness_scope in HARNESSES.values() if harness_scope == scope]
+
+
+def sharing_labels(scope):
+    """Join the labels of every harness that uses the skills directory for `scope`."""
+    return " and ".join(sharing_harnesses(scope))
 
 
 def arguments():
     """Parse the installer's command line."""
+    detection = "; ".join(
+        f"{label} if " + " or ".join(f"~/{marker}" for marker in markers) + " is a directory"
+        for label, markers, _ in HARNESSES.values())
     parser = argparse.ArgumentParser(
         description=__doc__, allow_abbrev=False,
-        epilog="Without harness flags, select Claude Code if ~/.claude is a directory "
-               "and Codex if ~/.codex or ~/.agents is a directory.",
+        epilog=f"Without harness flags, select {detection}. Harnesses that share a "
+               "skills directory share one set of copies.",
     )
-    for name, (label, _, _) in HARNESSES.items():
-        parser.add_argument(f"--{name}", action="store_true", help=f"select {label}")
+    for name, (label, _, scope) in HARNESSES.items():
+        directory = f"~/{SKILLS_DIRECTORIES[scope].as_posix()}"
+        note = f"; shared by {sharing_labels(scope)}" if len(sharing_harnesses(scope)) > 1 else ""
+        parser.add_argument(f"--{name}", action="store_true",
+                            help=f"select {label} ({directory}{note})")
     parser.add_argument("--dry-run", action="store_true", help="preview changes")
     parser.add_argument("--uninstall", action="store_true", help="remove installed skills")
     return parser.parse_args()
@@ -143,28 +173,27 @@ def run():
     repo = Path(__file__).resolve().parent
     names = selected_harnesses(args, home)
     if not names:
-        print("No supported harness detected. Pass --claude and/or --codex to select one.")
+        print(f"No supported harness detected. Pass {flag_list()} to select one.")
         return
     if args.dry_run:
         print("DRY RUN (no changes will be made)")
     view = install_state.Destination(home, args.dry_run)
     targets = {}
-    for name in names:
-        label, _, relative = HARNESSES[name]
-        root = home / relative
+    for scope in dict.fromkeys(HARNESSES[name][2] for name in names):
+        root = home / SKILLS_DIRECTORIES[scope]
         if view.blocked(root) or view.kind(root) not in (None, "dir"):
-            print(f"{label}: skip (blocked skills directory): {root}")
+            print(f"{sharing_labels(scope)}: skip (blocked skills directory): {root}")
             continue
         if contains_directory(repo, root) or contains_directory(root, repo):
             raise ValueError(f"Checkout and skills directory overlap: {repo}, {root}")
-        targets[name] = root
+        targets[scope] = root
     if not targets:
         return
     desired = {} if args.uninstall else skill_files(repo)
     with install_state.database(home, args.dry_run) as db:
-        for name, root in targets.items():
-            print(f"{HARNESSES[name][0]} ({root}):")
-            ownership = install_state.Ownership(db, name, root, view)
+        for scope, root in targets.items():
+            print(f"{sharing_labels(scope)} ({root}):")
+            ownership = install_state.Ownership(db, scope, root, view)
             ownership.recover()
             migrate_links(repo, root, view)
             remove_obsolete(ownership, desired)

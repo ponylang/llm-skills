@@ -5,6 +5,7 @@ Skills for working with [Pony](https://www.ponylang.io) in any LLM coding harnes
 ## Tested with
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
+- [Google Antigravity CLI](https://antigravity.google) — the Antigravity CLI loads user skills from `~/.agents/skills`, the same directory as Codex.
 
 ## Compatible with
 
@@ -20,7 +21,7 @@ cd llm-skills
 python install.py
 ```
 
-Claude Code gets its copies in `~/.claude/skills/` and Codex in `~/.agents/skills/`. To select harnesses yourself, pass `--claude`, `--codex`, or both. Add `--dry-run` to preview an install, update, or uninstall. A preview lists new files as prospective copies. If the filesystem treats two names as the same path, the actual install skips colliding files. Use real directories for each part of the selected harness path under your home directory. The installer skips the harness if that path contains a symlink or a Windows junction.
+Claude Code gets its copies in `~/.claude/skills/`. Codex and the Antigravity CLI share one set of copies in `~/.agents/skills/`. The installer detects Claude Code from `~/.claude`, Codex from `~/.codex` or `~/.agents`, and the Antigravity CLI from `~/.gemini/antigravity-cli`. To select harnesses yourself, pass any combination of `--claude`, `--codex`, and `--antigravity`. Add `--dry-run` to preview an install, update, or uninstall. A preview lists new files as prospective copies. If the filesystem treats two names as the same path, the actual install skips colliding files. Use real directories for each part of the selected harness path under your home directory. The installer skips the harness if that path contains a symlink or a Windows junction.
 
 The installer skips files that already exist at paths it has never installed. To install the repository's copy there, move yours aside and rerun the command. Once the installer creates a file, it tracks that path. Updates and uninstalls can overwrite or remove a replacement file you put there. Keep `~/.pony-llm-skills-install.sqlite3` between runs. The installer uses it to identify the files it can update and remove.
 
@@ -28,11 +29,11 @@ Run one installer at a time. Leave the destination directories and any skill lin
 
 Start a new session to use the installed skills.
 
-**Invoking a skill:** In Claude Code, load a skill with a slash command like `/pony-ref`. In Codex, skills load automatically based on their description, or you can mention one explicitly with `$pony-ref`.
+**Invoking a skill:** In Claude Code, load a skill with a slash command like `/pony-ref`. In Codex, skills load automatically based on their description, or you can mention one explicitly with `$pony-ref`. In the Antigravity CLI, skills load automatically based on their description, or you can pick one from the `/` menu.
 
 ### Updating
 
-From the clone, pull changes and rerun the installer. If you selected a harness at install time, pass the same flag when updating.
+From the clone, pull changes and rerun the installer. If you selected a harness at install time, pass the same flag when updating. Either `--codex` or `--antigravity` updates the shared `~/.agents/skills/` copies.
 
 ```bash
 git pull
@@ -55,7 +56,7 @@ The installer then copies the tracked skill files. Any private, untracked files 
 python install.py --uninstall
 ```
 
-Uninstall removes the installer’s copies and any [matching legacy skill links](#migrating-from-a-symlink-install) from all detected harnesses. Pass `--claude` or `--codex` to uninstall from one harness. Files in your clone and files you added alongside the installed copies stay in place.
+Uninstall removes the installer’s copies and any [matching legacy skill links](#migrating-from-a-symlink-install) from all detected harnesses. Pass a harness flag to uninstall from that harness's skills directory only. Codex and the Antigravity CLI share their copies, so uninstalling from one also removes the skills from the other. Files in your clone and files you added alongside the installed copies stay in place.
 
 ## Skills
 
