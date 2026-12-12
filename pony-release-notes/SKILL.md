@@ -26,9 +26,11 @@ Classify each change by what a user will experience. Internal changes such as CI
 
 ## Mechanics
 
+**Three types of user-facing changes**: Fixed (bug fixes), Added (new features), Changed (breaking changes or conceptual changes). For single-type PRs, CI automation adds the CHANGELOG entry; do NOT edit `CHANGELOG.md` manually. After opening the PR, apply the corresponding label so CI adds the entry to the matching CHANGELOG section: `changelog - fixed`, `changelog - added`, or `changelog - changed`.
+
 **How to add release notes in Pony projects**: Create a `.md` file in the `.release-notes/` directory with any unique, descriptive name (e.g., `remove-command.md`). Format: `## Title` followed by an end-user description. When using changelog labels, do NOT add new release notes directly to `.release-notes/next-release.md`; CI appends the individual files into `.release-notes/next-release.md` when the PR merges. (Manually-handled multi-type PRs and breaking-change updates to earlier unreleased entries are covered below.) Include the `.release-notes/*.md` file in the PR for the change.
 
-**Three types of user-facing changes**: Fixed (bug fixes), Added (new features), Changed (breaking changes or conceptual changes). For single-type PRs, CI automation adds the CHANGELOG entry; do NOT edit `CHANGELOG.md` manually. After opening the PR, apply the corresponding label so CI adds the entry to the matching CHANGELOG section: `changelog - fixed`, `changelog - added`, or `changelog - changed`.
+**PR title must match release note title when using changelog labels**: When using a changelog label, the automation uses the PR title as the CHANGELOG entry. The release note heading (the `## Title` line) and the PR title must be the same text, so users see a consistent name in the CHANGELOG and the release notes.
 
 **Multi-type PRs**: When a PR spans multiple types (e.g., both Added and Changed), you can apply multiple changelog labels. The automation will create entries in each relevant CHANGELOG section, but all entries will use the PR title as the description. If the PR title works as a description for all change types, multiple labels are fine. If each change type needs its own description, handle it manually instead:
 1. Open the PR first to get a PR number.
@@ -36,8 +38,6 @@ Classify each change by what a user will experience. Internal changes such as CI
 3. Add the release notes directly to `.release-notes/next-release.md`, with one `## Title` section per change type. Insert the new sections at the top of the file to avoid merge conflicts, because CI appends automated release notes at the bottom.
 4. Do NOT create an individual `.release-notes/*.md` file for manually-handled multi-type PRs.
 5. Do NOT apply a `changelog` label. Labels and manual `CHANGELOG.md`/`.release-notes/next-release.md` edits are mutually exclusive.
-
-**PR title must match release note title for single-type PRs**: When using a changelog label, the automation uses the PR title as the CHANGELOG entry. The release note heading (the `## Title` line) and the PR title must be the same text, so users see a consistent name in the CHANGELOG and the release notes.
 
 **Update existing unreleased notes for breaking changes**: When you change an API added in an earlier unreleased PR, check `.release-notes/next-release.md` for code examples or descriptions that reference the old API. Accumulated unreleased notes go stale when you break an API added in an earlier unreleased PR.
 
