@@ -13,6 +13,8 @@ If you want to contribute to this repository directly, jump to the section that 
 * [Proposing a new skill](#proposing-a-new-skill)
 * [How to contribute](#how-to-contribute)
 * [Pull request](#pull-request)
+* [Skill structure](#skill-structure)
+* [Documentation formatting](#documentation-formatting)
 
 ## AI-assisted contributions
 
@@ -49,10 +51,10 @@ Improvements to existing skills are always welcome. This includes fixing inaccur
 
 ## Proposing a new skill
 
-If you'd like to add a new skill, please open a discussion in the [New Skill](https://github.com/ponylang/llm-skills/discussions/categories/new-skill) category before putting in the work. A proposal should cover:
+This repository contains Pony-specific skills (language reference, Pony tooling, and Ponylang project conventions); general-purpose development process skills are out of scope. If you'd like to add a new skill, please open a discussion in the [New Skill](https://github.com/ponylang/llm-skills/discussions/categories/new-skill) category before putting in the work. A proposal should cover:
 
 * what problem the skill addresses,
-* who the intended audience is (Pony developers, general LLM users, etc.), and
+* who the intended audience is (Pony developers, Pony library authors, etc.), and
 * why it doesn't fit into an existing skill.
 
 This helps avoid duplicate effort and ensures the skill fits the project's direction. Once there's agreement on the proposal, it can move to a PR.
@@ -98,12 +100,9 @@ Pull requests from accounts that aren't members of the Ponylang organization req
 
 Each skill is a directory at the repository root containing at minimum a `SKILL.md` file. This is the file that LLM harnesses load when the skill is invoked.
 
-Skills may also include:
+Skills may also include a `references/` subdirectory for supplementary reference material that the LLM loads on demand.
 
-* A `personas/` subdirectory for ensemble-based skills that use multiple agent personas.
-* A `references/` subdirectory for supplementary reference material that the skill loads on demand.
-
-When adding or modifying skills, make sure to update the `README.md` to reflect the changes — including the skill description, what's in the quick reference, and the suggested trigger if applicable. In the Skills catalog, describe the purpose of the skill in general terms. Put exact activation conditions in Suggested Triggers.
+When adding or modifying skills, update the routing table in `pony-skills/SKILL.md`. Also update `README.md`, including the skill description, what's in the quick reference, and the suggested trigger if applicable. In the Skills catalog, describe the purpose of the skill in general terms. Put exact activation conditions in Suggested Triggers.
 
 ## Documentation formatting
 
