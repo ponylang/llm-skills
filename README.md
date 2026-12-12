@@ -130,11 +130,6 @@ What's in the quick reference:
 - Single-type vs. multi-type PR workflows
 - Rules for updating accumulated unreleased notes
 
-This skill requires the target repo to have the following GitHub Actions installed and configured:
-
-- [changelog-bot-action](https://github.com/ponylang/changelog-bot-action) — updates CHANGELOG based on PR labels
-- [release-notes-bot-action](https://github.com/ponylang/release-notes-bot-action) — appends `.release-notes/*.md` files to `.release-notes/next-release.md` when PRs merge
-
 ## Suggested Triggers
 
 Add these to your `CLAUDE.md` or `AGENTS.md` to load skills automatically when relevant. Two ways to do it: load the `pony-skills` routing index with a single trigger that covers all of them, or add individual triggers for just the skills you want.
