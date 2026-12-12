@@ -192,7 +192,7 @@ class Destination:
 
 
 class Ownership:
-    """Installed paths and unfinished filesystem operations for one harness."""
+    """Installed paths and unfinished filesystem operations for one skills directory."""
 
     def __init__(self, db, scope, root, view):
         self.db = db
@@ -201,7 +201,7 @@ class Ownership:
         self.view = view
 
     def entries(self):
-        """Read recorded files and directories in this harness."""
+        """Read recorded files and directories in this skills directory."""
         rows = self.db.execute("SELECT path, kind FROM owned WHERE scope=?", (self.scope,))
         result = {}
         for name, entry_kind in rows:

@@ -3,6 +3,7 @@
 import errno
 import os
 import shutil
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -62,7 +63,7 @@ class InstallerTest(unittest.TestCase):
 
     def run_command(self, args):
         env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
-                   PYTHONUTF8="1")
+                   PYTHONUTF8="1", COLUMNS="1000")
         env.pop("PYTHONDONTWRITEBYTECODE", None)
         return subprocess.run(args, cwd=self.repo, env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, encoding="utf-8", errors="surrogateescape",
@@ -119,17 +120,36 @@ class InstallerTest(unittest.TestCase):
                     manifest = self.home / destination / "one/SKILL.md"
                     self.assertEqual(manifest.is_file(), destination in expected)
                 self.assertFalse(os.path.lexists(self.home / ".codex/skills"))
+                self.assertFalse(os.path.lexists(self.home / ".gemini/antigravity-cli/skills"))
 
         self.fresh_home("file-markers")
         for marker in (".claude", ".codex", ".agents", ".gemini/antigravity-cli"):
             write(self.home / marker, b"regular file")
         before = snapshot(self.home)
-        self.cli()
+        self.assertIn("Pass --claude, --codex, or --antigravity to select one.", self.cli())
         self.cli("--claude", "--unknown-option", success=False)
         usage = self.cli("--help")
         self.assertIn("--uninstall", usage)
-        self.assertIn("--antigravity", usage)
+        self.assertIn("shared by Codex and Antigravity", usage)
+        self.assertIn("Antigravity if ~/.gemini/antigravity-cli is a directory", usage)
         self.assertEqual(snapshot(self.home), before)
+
+    def test_detected_codex_and_antigravity_share_one_pass(self):
+        for marker in (".agents", ".gemini/antigravity-cli"):
+            (self.home / marker).mkdir(parents=True)
+        root = self.home / SKILLS["codex"]
+        preview = self.preview_then_run()
+        self.assertEqual(preview.count(f"Codex and Antigravity ({root}):"), 1)
+        self.assertEqual((root / "one/SKILL.md").read_bytes(), b"one")
+
+    def test_blocked_shared_skills_directory_is_reported_once(self):
+        redirected = self.home / SKILLS["codex"]
+        link(redirected, self.repo, True)
+        before = snapshot(self.repo)
+        preview = self.preview_then_run("--codex", "--antigravity")
+        self.assertEqual(preview.count(
+            f"Codex and Antigravity: skip (blocked skills directory): {redirected}"), 1)
+        self.assertEqual(snapshot(self.repo), before)
 
     def test_codex_and_antigravity_share_one_set_of_copies(self):
         root = self.home / SKILLS["codex"]
@@ -139,6 +159,13 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(preview.count(heading), 1)
         self.assertEqual(preview.count(f"-> {installed}"), 1)
         self.assertEqual(installed.read_bytes(), b"one")
+        # Installs made before Antigravity support recorded ~/.agents/skills as "codex".
+        state = sqlite3.connect(self.home / ".pony-llm-skills-install.sqlite3")
+        try:
+            scopes = {scope for (scope,) in state.execute("SELECT DISTINCT scope FROM owned")}
+        finally:
+            state.close()
+        self.assertEqual(scopes, {"codex"})
         write(self.repo / "one/SKILL.md", b"one updated")
         preview = self.preview_then_run("--antigravity")
         self.assertEqual(preview.count(heading), 1)
@@ -162,7 +189,7 @@ class InstallerTest(unittest.TestCase):
         write(self.repo / "examples/demo/SKILL.md", b"nested marker")
         self.git("add", "--", "scratch/data", "examples")
         self.cli("--claude", "--codex")
-        for destination in SKILLS.values():
+        for destination in set(SKILLS.values()):
             root = self.home / destination
             entries = snapshot(root)
             files = {path for path, entry in entries.items() if entry[0] == "file"}

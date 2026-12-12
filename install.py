@@ -27,14 +27,21 @@ HARNESSES = {
 
 
 def flag_list():
-    """Name every harness flag, for messages."""
+    """Return the harness flags as an "a, b, or c" list."""
     flags = [f"--{name}" for name in HARNESSES]
+    if len(flags) < 3:
+        return " or ".join(flags)
     return ", ".join(flags[:-1]) + f", or {flags[-1]}"
 
 
+def sharing_harnesses(scope):
+    """Return the labels of every harness that uses a skills directory."""
+    return [label for label, _, harness_scope in HARNESSES.values() if harness_scope == scope]
+
+
 def sharing_labels(scope):
-    """Name every harness that uses a skills directory."""
-    return " and ".join(label for label, _, owner in HARNESSES.values() if owner == scope)
+    """Join the labels of every harness that uses a skills directory."""
+    return " and ".join(sharing_harnesses(scope))
 
 
 def arguments():
@@ -49,8 +56,7 @@ def arguments():
     )
     for name, (label, _, scope) in HARNESSES.items():
         directory = f"~/{SKILLS_DIRECTORIES[scope].as_posix()}"
-        shared = sharing_labels(scope)
-        note = f"; shared by {shared}" if " and " in shared else ""
+        note = f"; shared by {sharing_labels(scope)}" if len(sharing_harnesses(scope)) > 1 else ""
         parser.add_argument(f"--{name}", action="store_true",
                             help=f"select {label} ({directory}{note})")
     parser.add_argument("--dry-run", action="store_true", help="preview changes")
