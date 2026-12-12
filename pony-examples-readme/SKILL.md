@@ -1,6 +1,6 @@
 ---
 name: pony-examples-readme
-description: Conventions for Pony examples/README.md files. In a Pony project, load this skill when adding, updating, or reorganizing examples or writing their README. Also load it when planning a feature if the project has an examples directory.
+description: Conventions for Pony examples/README.md files. In a Pony project with an examples directory, load this skill when adding or changing a public API, or when adding, updating, or reorganizing examples or writing their README.
 disable-model-invocation: false
 ---
 
@@ -8,9 +8,7 @@ disable-model-invocation: false
 
 These conventions are derived from existing ponylang examples/README.md files (postgres, redis, lori, crdt, uri, web_link). Follow them when writing or updating an examples/README.md.
 
-Load `pony-prose` for how the prose reads. This skill says what an examples README holds; `pony-prose` says how to write it plainly.
-
-For a feature in a project with an examples directory, include a step in the plan to add or update an example program that demonstrates the new API. Keep a top-level `README.md` in each examples directory describing each example. Update it when adding, changing, or reorganizing examples.
+When adding or changing a public API in a project with an examples directory, add or update an example program that demonstrates the API. Keep a top-level `README.md` in each examples directory describing each example, and update that README when adding, changing, or reorganizing examples.
 
 ## Structure
 
@@ -43,5 +41,5 @@ Choose one strategy and make it clear from the intro paragraph or the order itse
 ## What to Omit
 
 - **Build instructions** — Build commands belong in the project's top-level README or Makefile. Exception: if examples have a separate build target (e.g., `make build-examples`), a one-line note in the intro is acceptable.
-- **Source code snippets** — The README describes what each example does; the code speaks for itself.
+- **Source code snippets** — The README describes what each example does; readers can inspect the example's source files directly.
 - **Detailed setup instructions** — If an example needs external services (a database, Redis server, TLS certificates), mention it briefly in that example's description. Detailed setup belongs in the example's own directory.

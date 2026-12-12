@@ -8,15 +8,13 @@ disable-model-invocation: false
 
 These conventions are derived from existing ponylang library READMEs and should be followed when writing or updating a README.md for a Pony library project.
 
-Load `pony-prose` for how the prose reads. This skill says what a README holds; `pony-prose` says how to write it plainly.
-
 ## Required Sections (in order)
 
 Every Pony library README has these sections in this order:
 
 1. **Title** (`#`) — Lowercase matching the repo/package name (e.g., `# glob`, `# web_link`). Use proper capitalization only for proper nouns or acronyms (e.g., `# PEG`, `# Lori`, `# GitHub REST API`).
 
-2. **Intro paragraph** (no heading) — 1-2 sentences describing what the library does. No section heading.
+2. **Intro paragraph** (no heading) — 1-2 sentences describing what the library does.
 
 3. **`## Status`** — Short maturity statement. Common values:
    - `Production ready.`
@@ -34,7 +32,7 @@ Every Pony library README has these sections in this order:
    ```
    If the package has sub-packages, the `use` bullet gets sub-bullets listing each (e.g., `use "ssl/crypto"`, `use "ssl/net"`).
 
-5. **`## API Documentation`** — A markdown link to the docs: `[https://ponylang.github.io/<name>](https://ponylang.github.io/<name>)`. This is always the last section (or near-last if a project-specific section follows).
+5. **`## API Documentation`** — A markdown link to the docs: `[https://ponylang.github.io/<name>](https://ponylang.github.io/<name>)`. This is the last section unless a project-specific section follows.
 
 ## Optional Sections
 
