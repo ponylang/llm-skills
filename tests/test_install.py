@@ -131,6 +131,7 @@ class InstallerTest(unittest.TestCase):
         usage = self.cli("--help")
         self.assertIn("--uninstall", usage)
         self.assertIn("shared by Codex and Antigravity", usage)
+        self.assertIn("select Claude Code (~/.claude/skills)\n", usage)
         self.assertIn("Antigravity if ~/.gemini/antigravity-cli is a directory", usage)
         self.assertEqual(snapshot(self.home), before)
 
@@ -159,7 +160,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(preview.count(heading), 1)
         self.assertEqual(preview.count(f"-> {installed}"), 1)
         self.assertEqual(installed.read_bytes(), b"one")
-        # Installs made before Antigravity support recorded ~/.agents/skills as "codex".
+        # Existing install records use scope "codex" for ~/.agents/skills.
         state = sqlite3.connect(self.home / ".pony-llm-skills-install.sqlite3")
         try:
             scopes = {scope for (scope,) in state.execute("SELECT DISTINCT scope FROM owned")}

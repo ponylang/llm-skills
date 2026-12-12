@@ -29,18 +29,16 @@ HARNESSES = {
 def flag_list():
     """Return the harness flags as an "a, b, or c" list."""
     flags = [f"--{name}" for name in HARNESSES]
-    if len(flags) < 3:
-        return " or ".join(flags)
     return ", ".join(flags[:-1]) + f", or {flags[-1]}"
 
 
 def sharing_harnesses(scope):
-    """Return the labels of every harness that uses a skills directory."""
+    """Return the labels of every harness that uses the skills directory for `scope`."""
     return [label for label, _, harness_scope in HARNESSES.values() if harness_scope == scope]
 
 
 def sharing_labels(scope):
-    """Join the labels of every harness that uses a skills directory."""
+    """Join the labels of every harness that uses the skills directory for `scope`."""
     return " and ".join(sharing_harnesses(scope))
 
 
