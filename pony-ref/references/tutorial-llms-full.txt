@@ -1228,9 +1228,9 @@ If you get hung up on something, don't worry. [We're here to help](https://www.p
 
 ## Reference capabilities resources
 
-!!! note "A note about code samples"
-
-    All recommended resources are incredibly helpful but represent Pony at a given point in time. While the core concepts will remain static, it's possible that individual code examples will no longer compile with the latest versions of Pony. Pony is pre-1.0 and breaking changes are still quite common. If you run into code that doesn't work, reach out and [get help](https://www.ponylang.io/learn/getting-help.md).
+> **A note about code samples**
+>
+> All recommended resources are incredibly helpful but represent Pony at a given point in time. While the core concepts will remain static, it's possible that individual code examples will no longer compile with the latest versions of Pony. Pony is pre-1.0 and breaking changes are still quite common. If you run into code that doesn't work, reach out and [get help](https://www.ponylang.io/learn/getting-help.md).
 
 There are 4 primary resources that we currently recommend for understanding reference capabilities:
 
@@ -1281,7 +1281,6 @@ In Pony, we provide a special syntax for implementation-specific annotations to 
 ```pony
 \annotation1, annotation2\
 \annotation_with_argument(100)\
-
 ```
 
 Here, `annotation1` and `annotation2` can be any valid Pony identifier, i.e. a sequence of alphanumeric characters starting with a letter or an underscore. An annotation can optionally carry an integer argument in parentheses, as shown with `annotation_with_argument(100)` above.
@@ -1425,7 +1424,6 @@ class \c_api\ val Adder
 
   new val create(base: I64) => _base = base
   fun val add(x: I64): I64 => _base + x
-
 ```
 
 See [Exporting Pony Methods to C](https://www.ponylang.io/learn/tutorial/c-ffi/exporting.md) for the full details.
@@ -1441,7 +1439,6 @@ struct Point
 
 use @point_sum[F64](p: Point \by_value\)
 use @point_make[Point \by_value\](x: F64, y: F64)
-
 ```
 
 Struct fields must be primitives or pointers. Nested embedded structs, zero-field structs, 128-bit integers, and variadic functions are not supported.
@@ -1485,7 +1482,6 @@ be \noalloc\ add(n: U64) =>
 new \noalloc\ create(x: U64, y: U64) =>
   _x = x
   _y = y
-
 ```
 
 A trait method can carry `\noalloc\`, requiring every implementer to match. Inside a `\noalloc\` method, a virtual call through a trait requires the trait method to be `\noalloc\` too. Virtual calls through interfaces are not supported — `\noalloc\` cannot appear on interface methods.
@@ -1519,7 +1515,6 @@ actor Main
 
   be greet() =>
     Debug.out("Running greet")
-
 ```
 
 From inside `greeting`, compile and run the program.
@@ -2446,7 +2441,6 @@ use @answer[I32]()
 actor Main
   new create(env: Env) =>
     env.out.print(@answer().string())
-
 ```
 
 Compile with `ponyc` as usual. The shim is discovered, compiled, and linked automatically — the build reports a `Compiling C shims` step — and the program prints `42`. There is nothing else to set up.
@@ -2487,7 +2481,6 @@ actor Main
   new create(env: Env) =>
     env.out.print("answer: " + @answer().string())
     env.out.print("version: " + @version().string())
-
 ```
 
 The shim reads both — the macro from `cdefine:`, and a constant from a header found via `cincludedir:`:
@@ -2720,7 +2713,6 @@ actor Main
       env.err.print("Couldn't create " + path)
       env.exitcode(1)
     end
-
 ```
 
 The `@` before a function name marks an FFI call. The matching `use @` declaration gives the return type in square brackets, followed by the parameters in parentheses. A `use @` declaration can take a condition just like other `use` declarations. On Linux, the compiler selects the declaration with `if linux` and the call with two arguments. The mode `0x1C0` requests read, write, and execute permission for the owner. On either platform, a return value of zero means the directory was created. If you run the program a second time, the directory already exists and the call fails.
@@ -2751,7 +2743,6 @@ actor Main
     let copy = recover iso Array[U8].init(0, source.size()) end
     @memcpy(copy.cpointer(), source.cpointer(), source.size())
     env.out.print(String.from_iso_array(consume copy))
-
 ```
 
 Declaring the parameters as `Pointer[None] tag` lets us pass pointers with any element type. Here, both pointers refer to bytes. We make a separate array with one element for every byte in `source`, so the whole string fits. After the copy, we turn the array into a string and print `Hello`. The C return type is `void*` because `memcpy` returns the destination pointer it received. Since our destination holds bytes, we can declare that return type as `Pointer[U8]`.
@@ -2766,7 +2757,6 @@ actor Main
     var exponent: I32 = 0
     let fraction = @frexp(0.125, addressof exponent)
     env.out.print(fraction.string() + " * 2^" + exponent.string())
-
 ```
 
 We use `addressof exponent` to pass the address of our `I32` variable. When `frexp` returns, `exponent` holds the value C wrote there. The program prints `0.5 * 2^-2`, which is another way to write 0.125.
@@ -2803,7 +2793,6 @@ actor Main
       env.out.print("Got an EGL display")
     end
     @XCloseDisplay(x_display)
-
 ```
 
 The two `use "lib:..."` directives [link the libraries](https://www.ponylang.io/learn/tutorial/c-ffi/linking-c.md) that provide these functions. Passing a null pointer to `XOpenDisplay` selects the default X display. If the call succeeds, we pass the returned pointer to `eglGetDisplay`, then close the X display after checking the result. Why declare a different primitive for each kind of display? Try passing `egl_display` to `XCloseDisplay`. The compiler rejects the call because `XCloseDisplay` expects a `Pointer[_XDisplay] tag`. We use the two primitives only as type arguments to `Pointer`.
@@ -2841,7 +2830,6 @@ actor Main
       env.err.print("Couldn't write the whole message")
       env.exitcode(1)
     end
-
 ```
 
 The first `1` is the file descriptor for standard output. `IOVec(data)` supplies a pointer to our struct, and the final `1` tells C how many structs it can read there. On success you'll see `Hello from Pony!`. The return type is signed because `writev` can return either the number of bytes written or `-1` for an error.
@@ -2861,7 +2849,6 @@ actor Main
       env.err.print("Couldn't write the whole message")
       env.exitcode(1)
     end
-
 ```
 
 ### Passing structs by value
@@ -2883,7 +2870,6 @@ actor Main
     p.y = 4
     let sum = @point_sum(p)
     env.out.print("sum: " + sum.string())
-
 ```
 
 You still pass `p` at the call site. The compiler generates a wrapper that reads the struct through the pointer and passes its value to C. Annotate each struct parameter that C takes by value.
@@ -2914,7 +2900,6 @@ actor Main
       env.err.print("Couldn't read the terminal size from standard input")
       env.exitcode(1)
     end
-
 ```
 
 The first argument, `0`, is the file descriptor for standard input. Passing `size` supplies a pointer to the struct. The terminal driver fills in its fields through that pointer. The C struct has four fields, so we provide space for all four even though we only print the rows and columns. We read them only when the call succeeds.
@@ -2932,7 +2917,6 @@ actor Main
   new create(env: Env) =>
     let rect = @from_c()
     env.out.print(rect.length.string() + " cm x " + rect.width.string() + " cm")
-
 ```
 
 If the function can return a null pointer, use `NullablePointer[Rect]` as its return type so you can check before accessing the rectangle.
@@ -2953,7 +2937,6 @@ actor Main
   new create(env: Env) =>
     let p = @point_make(3, 4)
     env.out.print("x: " + p.x.string() + ", y: " + p.y.string())
-
 ```
 
 The generated wrapper copies the value returned by C into a Pony-allocated struct. You can then read `p.x` and `p.y` as usual. The same [field restrictions](https://www.ponylang.io/learn/tutorial/c-ffi/calling-c/#passing-structs-by-value) apply.
@@ -2976,7 +2959,6 @@ actor Main
     p.y = 4
     let scaled = @scale_point(p, 2)
     env.out.print("x: " + scaled.x.string() + ", y: " + scaled.y.string())
-
 ```
 
 ## Return-type Polymorphism
@@ -3052,7 +3034,6 @@ use @printf[I32](fmt: Pointer[U8] tag, ...)
 actor Main
   new create(env: Env) =>
     @printf("%s has %d letters\n".cstring(), "Pony".cstring(), I32(4))
-
 ```
 
 The program prints `Pony has 4 letters`. The compiler checks the type of the format string. You're responsible for matching the remaining arguments to the format. Here `%s` takes a pointer to a null-terminated string, and `%d` takes a C `int`. Keep the `...` in the declaration even if you always pass the same number of arguments. On some platforms the calling convention for a variadic function differs from the one for a function with fixed parameters.
@@ -3071,7 +3052,6 @@ int32_t is_positive(int32_t number)
 {
   return number > 0;
 }
-
 ```
 
 ```pony
@@ -3090,7 +3070,6 @@ actor Main
     else
       env.out.print("Expected a positive number")
     end
-
 ```
 
 The first call to `Positive` returns `1`, which `Main` prints. On the second call, `@is_positive(0)` returns zero and `Positive.apply` raises an error. Execution continues in the `else` branch, which prints `Expected a positive number`. The `?` belongs on the partial Pony function and its calls. FFI declarations and FFI calls cannot be partial.
@@ -3117,7 +3096,6 @@ actor Main
     if not cmp.Strings.equal(left, right) then
       env.out.print("The whole strings differ")
     end
-
 ```
 
 The second comparison calls `Strings.equal` from the `compare` module. The declaration of `memcmp` in `compare/compare.pony` uses `Pointer[U8] tag` for both addresses because this module only compares strings. The addresses are passed to C in exactly the same way. This time we compare all four bytes, so the different final letters make `Strings.equal` return `false`.
@@ -3129,7 +3107,6 @@ primitive Strings
   fun equal(left: String, right: String): Bool =>
     (left.size() == right.size()) and
       (@memcmp(left.cstring(), right.cstring(), left.size()) == 0)
-
 ```
 
 Both declarations use `USize` for the byte count because C declares it as `size_t`. If you used `U64`, the widths would match on a 64-bit target but differ on a 32-bit target. When the two calls require incompatible parameter types, the compiler reports conflicting calls to the FFI function. To compile the example, keep `main.pony` in the top directory and `compare.pony` in its `compare/` subdirectory. Run `ponyc` in the top directory. [Complete two-module program](https://github.com/ponylang/ponylang-website/tree/main/tutorial/code-samples/calling-c-type-signature-compatibility)
@@ -3150,7 +3127,6 @@ trait Foo
 actor Main is Foo
   new create(env: Env) =>
     this.apply()
-
 ```
 
 You can still give every `Foo` the same implementation of `apply`. Put the FFI call in a primitive in the module that declares `@printf`, and call the primitive from the trait.
@@ -3169,7 +3145,6 @@ primitive Printf
 actor Main is Foo
   new create(env: Env) =>
     this.apply()
-
 ```
 
 Now `Foo.apply` calls a Pony method. When `Main` calls `this.apply()`, the primitive passes the greeting to `printf` and the program prints `Hello from trait Foo`.
@@ -3195,7 +3170,6 @@ class \c_api\ val Adder
   new val create(base: I64) => _base = base
   fun val add(x: I64): I64 => _base + x
   fun val base(): I64 => _base
-
 ```
 
 ponyc generates a wrapper function for each eligible public method (`add` and `base` in this example) and writes their declarations to `mylib_export.h`. A C shim in the main module can include that header and call the wrappers:
@@ -3219,7 +3193,6 @@ actor Main
   new create(env: Env) =>
     let adder = Adder(10)
     env.out.print(@add_from_c(adder, 5).string())
-
 ```
 
 ```text
@@ -3243,7 +3216,6 @@ The prefix comes from the `use` statement in the module that imports the exporte
 
 ```pony
 use math = "mylib"
-
 ```
 
 | `use` statement | Wrapper name | Header file |
@@ -3276,7 +3248,6 @@ Pony primitives are stateless singletons. When the compiler generates a wrapper 
 primitive \c_api\ Math
   fun val add(x: I64, y: I64): I64 => x + y
   fun val mul(x: I64, y: I64): I64 => x * y
-
 ```
 
 The generated C declarations for `Math` have no `self` parameter:
@@ -3306,7 +3277,6 @@ class MyBox[A: (Real[A] val & Integer[A] val)]
   fun val add(y: A): A => _value + y
 
 type \c_api\ BoxedI64 is MyBox[I64]
-
 ```
 
 The alias name becomes the type name in the C symbols:
@@ -3452,7 +3422,6 @@ I8(127) + 1 == -128
 
 // Signed wrap-around: going past the minimum wraps to the maximum
 I8(-128) - 1 == 127
-
 ```
 
 A `U8` has eight bits. Adding one to 255 gives 256, which takes nine bits to write in binary. With ordinary addition, Pony keeps the low eight bits, which are all zero. For an N-bit integer, keeping the low N bits is arithmetic modulo 2<sup>N</sup>.
@@ -4115,7 +4084,6 @@ actor Main
     else
       env.out.print("not a meow")
     end
-
 ```
 
 This prints "meow" and then "not a meow". When `greet` is called with `Cat`, the compiler sees that `Cat <: Cat` is true and takes the `then` branch. When called with `Dog`, `Dog <: Cat` is false, so it takes the `else` branch.
@@ -4145,7 +4113,6 @@ actor Main
     iftype A <: Cat val then
       env.out.print(a.purr())
     end
-
 ```
 
 In the `then` branch the compiler knows `A <: Cat val`, so calling `a.purr()` is valid even though the method doesn't exist on the `Animal` trait.
@@ -4174,7 +4141,6 @@ actor Main
     else
       env.out.print("I'm something else")
     end
-
 ```
 
 ### Capabilities in conditions
@@ -4205,7 +4171,6 @@ actor Main
     elseif A <: Cat box then
       env.out.print(a.name())
     end
-
 ```
 
 Here the `ref` branch can call `set_name` because it knows it has write access. The `box` branch can only read.
@@ -4230,7 +4195,6 @@ actor Main
     else
       env.out.print("some other combination")
     end
-
 ```
 
 The condition `(A, B) <: (Cat, Dog)` is true only when `A` is a subtype of `Cat` __and__ `B` is a subtype of `Dog`.
@@ -4436,7 +4400,6 @@ actor Main
     else
       env.err.print("Expected an unsigned integer, got '" + arg + "'.")
     end
-
 ```
 
 When you leave out the argument, the first `else` prints a message and `return` ends the constructor. When you supply an argument, the first `try` gives `arg` its value. If the conversion fails, you can use that same string in the second error message.
@@ -6470,7 +6433,6 @@ actor Main
   new create(env: Env) =>
     let c = Container[U32](42)
     env.out.print(c.describe())  // prints "stringable"
-
 ```
 
 `Container` provides `Describable[A]` and defines no `describe` of its own, so it inherits both the default and the specialization from the trait. When `A` is `U32`, the compiler selects the specialization.
@@ -6520,7 +6482,6 @@ actor Main
   new create(env: Env) =>
     let c = Container[U32](42)
     env.out.print(c.describe())  // prints "container: 42"
-
 ```
 
 `Container` overrides both the default and the specialization. You can override any combination — just the default, just a specialization, or the entire group. Any definition you do not override is inherited from the trait unchanged.
@@ -6534,7 +6495,6 @@ interface Describable[A: Any val]
   fun describe(): String
 
   fun describe(): String iftype A <: Stringable val
-
 ```
 
 A concrete type that provides `Describable` must have both a default `describe` and a matching specialization. Since interfaces use structural subtyping, the compiler checks that any type with the right shape matches the requirement, whether or not it names `Describable` in its `is` clause.
@@ -7369,7 +7329,6 @@ actor Connect
 actor Main
   new create(env: Env) =>
     Connect(env.out, TCPConnectAuth(env.root))
-
 ```
 
 The `use notifier = "net/notifier"` line imports the `net/notifier` subpackage under the name `notifier`, so its types are accessed as `notifier.ClientTCPConnection`. The [Use Statement](https://www.ponylang.io/learn/tutorial/modules/use-statement.md) page covers this syntax in detail.
@@ -7446,7 +7405,6 @@ primitive TCPConnectAuth
 primitive TCPServerAuth
   new create(from: (AmbientAuth | NetAuth | TCPAuth | TCPListenAuth)) =>
     None
-
 ```
 
 Look at the constructor for `TCPConnectAuth`:
@@ -7741,7 +7699,7 @@ Each reference capability in Pony is actually a pair of local guarantees and glo
 
 You may recall from the [Reference Capability Guarantees](https://www.ponylang.io/learn/tutorial/reference-capabilities/guarantees.md) section that mutable references cannot be safely shared between actors, while immutable references can be read by multiple actors. In general, global properties are always as restrictive or more restrictive than the local properties to that reference - what is denied globally must also be denied locally. For example, it's not possible to write to an immutable reference in either a global or local alias. It's also not possible to read from or write to an opaque reference, `tag`. Therefore, some combinations of local and global aliases are impossible, and have no designated capabilities.
 
-## Reference capability matrix
+## Reference capability matrix {#reference-capability-matrix_1}
 
 Without further ado, here's the reference capability matrix:
 
@@ -8422,7 +8380,6 @@ By default, a Pony program exits with code 0. You can change this by calling `En
 actor Main
   new create(env: Env) =>
     env.exitcode(1)
-
 ```
 
 The exit code must be set before the program reaches quiescence. Once the runtime begins shutting down, it uses whatever exit code was last set. If no actor ever calls `Env.exitcode`, the exit code is 0.
@@ -8481,7 +8438,6 @@ actor Main
 
   fun @runtime_override_defaults(rto: RuntimeOptions) =>
     rto.ponymaxthreads = 4
-
 ```
 
 The function is called during runtime initialization, before command-line arguments are parsed. This means command-line arguments still take precedence: if your code sets `ponymaxthreads` to 4 but the user passes `--ponymaxthreads 2`, the program will use 2 threads.
@@ -8691,7 +8647,6 @@ class _ListReverseOneProperty is Property[Array[USize]]
 
   fun ref property(arg1: Array[USize], ph: PropertyHelper) =>
     ph.assert_array_eq[USize](arg1, arg1.reverse())
-
 ```
 
 ## Integration with PonyTest
@@ -8728,7 +8683,6 @@ class _ListReverseProperties is UnitTest
       {(arg1, ph) =>
         ph.assert_array_eq[USize](arg1, arg1.reverse())
       })?
-
 ```
 
 ## Additional resources
@@ -8831,7 +8785,6 @@ actor Aardvark
 
   be tell_name(caller: Main) =>
     caller.receive_name(name)
-
 ```
 
 In `Main.create`, `this` refers to the current actor, the instance of `Main`. Calling `aardvark.tell_name(this)` sends that reference to the aardvark. The call returns immediately. When the aardvark runs `tell_name`, it uses the reference in `caller` to send a message back to `Main`.
@@ -9899,11 +9852,13 @@ Compile your program with the instrumented ponyc, then run it under Valgrind:
 valgrind ./my-program
 ```
 
-!!! warning "Not available on OpenBSD"
-    Valgrind has no OpenBSD port, so its development headers aren't available and `valgrind` can't be built there. Configuring with `-DPONY_USES=valgrind` is rejected on OpenBSD with an error.
-
-!!! warning "Doesn't run on DragonFly BSD"
-    `valgrind` builds on DragonFly and the Pony programs it compiles link, but DragonFly ships Valgrind 3.15, which is too old to run a Pony program; it hangs on the runtime's memory arena. See [ponyc#5435](https://github.com/ponylang/ponyc/issues/5435).
+> **Not available on OpenBSD**
+>
+> Valgrind has no OpenBSD port, so its development headers aren't available and `valgrind` can't be built there. Configuring with `-DPONY_USES=valgrind` is rejected on OpenBSD with an error.
+>
+> **Doesn't run on DragonFly BSD**
+>
+> `valgrind` builds on DragonFly and the Pony programs it compiles link, but DragonFly ships Valgrind 3.15, which is too old to run a Pony program; it hangs on the runtime's memory arena. See [ponyc#5435](https://github.com/ponylang/ponyc/issues/5435).
 
 ## Address Sanitizer
 
@@ -9938,8 +9893,9 @@ ASAN_OPTIONS=detect_leaks=0 ./build/release-address_sanitizer-pool_memalign/pony
 
 Both options concern `ponyc` itself, not the programs it compiles. A correct Pony program is LeakSanitizer-clean at exit, so run a program you compiled with LeakSanitizer left on — it will report genuine leaks in your own code, such as memory you allocate through FFI and never free.
 
-!!! warning "Not available on OpenBSD or DragonFly BSD"
-    OpenBSD's base toolchain ships no AddressSanitizer runtime, and DragonFly BSD's `gcc13` toolchain doesn't build one either, so `address_sanitizer` can't be built on either. Configuring with `-DPONY_USES=address_sanitizer` is rejected on both OpenBSD and DragonFly with an error.
+> **Not available on OpenBSD or DragonFly BSD**
+>
+> OpenBSD's base toolchain ships no AddressSanitizer runtime, and DragonFly BSD's `gcc13` toolchain doesn't build one either, so `address_sanitizer` can't be built on either. Configuring with `-DPONY_USES=address_sanitizer` is rejected on both OpenBSD and DragonFly with an error.
 
 ## Thread Sanitizer
 
@@ -9954,8 +9910,9 @@ Compile your program with the instrumented ponyc and run it normally. TSan repor
 
 Cannot be combined with `address_sanitizer`.
 
-!!! warning "Not available on OpenBSD or DragonFly BSD"
-    OpenBSD's base toolchain ships no ThreadSanitizer runtime, and DragonFly BSD's `gcc13` toolchain doesn't build one either, so `thread_sanitizer` can't be built on either. Configuring with `-DPONY_USES=thread_sanitizer` is rejected on both OpenBSD and DragonFly with an error.
+> **Not available on OpenBSD or DragonFly BSD**
+>
+> OpenBSD's base toolchain ships no ThreadSanitizer runtime, and DragonFly BSD's `gcc13` toolchain doesn't build one either, so `thread_sanitizer` can't be built on either. Configuring with `-DPONY_USES=thread_sanitizer` is rejected on both OpenBSD and DragonFly with an error.
 
 ## Undefined Behavior Sanitizer
 
@@ -9970,8 +9927,9 @@ Compile your program with the instrumented ponyc and run it normally. UBSan repo
 
 Can be combined with `address_sanitizer` or `thread_sanitizer`.
 
-!!! warning "Not available on OpenBSD or DragonFly BSD"
-    OpenBSD ships only the minimal UndefinedBehaviorSanitizer runtime, not the standalone runtime ponyc links against; DragonFly BSD's `gcc13` toolchain doesn't build the UBSan runtime at all. Either way, `undefined_behavior_sanitizer` can't be built there. Configuring with `-DPONY_USES=undefined_behavior_sanitizer` is rejected on both OpenBSD and DragonFly with an error.
+> **Not available on OpenBSD or DragonFly BSD**
+>
+> OpenBSD ships only the minimal UndefinedBehaviorSanitizer runtime, not the standalone runtime ponyc links against; DragonFly BSD's `gcc13` toolchain doesn't build the UBSan runtime at all. Either way, `undefined_behavior_sanitizer` can't be built there. Configuring with `-DPONY_USES=undefined_behavior_sanitizer` is rejected on both OpenBSD and DragonFly with an error.
 
 ## Coverage
 
@@ -9984,8 +9942,9 @@ cmake --build --preset release
 
 The instrumentation comes from the host toolchain's coverage support — `-fprofile-instr-generate -fcoverage-mapping` under Clang, `-fprofile-arcs -ftest-coverage` under GCC. A Clang build writes an LLVM profile (`default.profraw`) that you turn into a report with `llvm-profdata` and `llvm-cov`; a GCC build writes `.gcda` files for `gcov` or `lcov`. These report tools aren't part of the ponyc build — install them separately. For the full workflow, see [Clang's source-based coverage guide](https://clang.llvm.org/docs/SourceBasedCodeCoverage.html) or the [gcov documentation](https://gcc.gnu.org/onlinedocs/gcc/Gcov.html).
 
-!!! warning "Not available on OpenBSD"
-    OpenBSD's base toolchain ships an incomplete profiling runtime, so a coverage-instrumented ponyc can't be linked there. Configuring with `-DPONY_USES=coverage` is rejected on OpenBSD with an error.
+> **Not available on OpenBSD**
+>
+> OpenBSD's base toolchain ships an incomplete profiling runtime, so a coverage-instrumented ponyc can't be linked there. Configuring with `-DPONY_USES=coverage` is rejected on OpenBSD with an error.
 
 ## Runtime Statistics
 
@@ -10472,8 +10431,12 @@ sudo apt-get install gcc-10-riscv64-linux-gnu g++-10-riscv64-linux-gnu qemu-user
 
 This provides the cross-compiler for building the Pony runtime and a sysroot at `/usr/riscv64-linux-gnu/` containing the target's libc and system libraries.
 
-??? note "GCC version"
-    The package name includes the GCC major version (e.g., `gcc-10`). Your distribution may offer a different version. Adjust the `CC` and `CXX` values in the commands below to match what you install.
+<details>
+<summary>GCC version</summary>
+
+The package name includes the GCC major version (e.g., `gcc-10`). Your distribution may offer a different version. Adjust the `CC` and `CXX` values in the commands below to match what you install.
+
+</details>
 
 ## Build the Cross-Compiled Runtime
 
@@ -10758,8 +10721,9 @@ You can adjust the type (`long`) to appropriately print the types that correspon
 
 ### Method Name Mangling
 
-!!! warning "Future breakage possible!"
-    While currently necessary for some debugging, you should know that name mangling might change in the future. Do not depend on this remaining static. The information below is accurate as of May 30, 2026.
+> **Future breakage possible!**
+>
+> While currently necessary for some debugging, you should know that name mangling might change in the future. Do not depend on this remaining static. The information below is accurate as of May 30, 2026.
 
 Method names get mangled by the compiler. The general format for the mangling is:
 
